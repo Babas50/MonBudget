@@ -160,6 +160,11 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 .emgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:4px;max-height:176px;overflow-y:auto}
 .emgrid button{border:0;background:var(--card);border-radius:10px;font-size:22px;padding:6px 0;cursor:pointer}
 .emgrid button:active{transform:scale(.9)}
+.warn{margin-top:12px;background:var(--card);border:1.5px solid var(--out);border-radius:16px;padding:12px 14px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:var(--shadow)}
+.warn.info{border-color:var(--brand)}
+.warn p{margin:0;flex:1 1 220px}
+.warn button{border:0;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;background:var(--line)}
+.warn button.p{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
 @media (min-width:700px){.cards{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}.cards .span{grid-column:1/-1}}
 </style>
 </head>
@@ -209,6 +214,7 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
       <div class="legend" id="legend"></div>
     </div>
   </section>
+  <div class="warn" id="warn" hidden></div>
 
   <div class="tabs" id="tabs">
     <button data-f="all" class="on">Tout</button>
@@ -278,6 +284,7 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
     <button class="btn" id="btnShare" hidden>📤 Partager (OneDrive, Drive…)</button>
     <button class="btn" id="btnImport">⬆️ Importer (choisir un fichier)</button>
     <div class="hint" id="bkHint"></div>
+    <div class="hint" id="bkLast"></div>
     <input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden>
     <button class="btn" id="btnClose">Fermer</button>
   </div>
@@ -328,12 +335,32 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 <script>
 const DEFAULT_CATS=[["logement","🏠","Logement","#6366f1"],["energie","💡","Énergie / Eau","#f59e0b"],["transport","🚗","Transport","#0ea5e9"],["assurance","🛡️","Assurance","#14b8a6"],["abonnement","📱","Abonnements","#ec4899"],["credit","🏦","Crédit","#8b5cf6"],["alimentation","🛒","Alimentation","#f97316"],["sante","⚕️","Santé","#ef4444"],["salaire","💼","Salaire","#10b981"],["aide","🎁","Aides / Autres revenus","#22c55e"],["autre","✨","Autre","#94a3b8"]].map(([id,icon,name,color])=>({id,icon,name,color}));
 const KEY="monbudget.v1";
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
+const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
 let S={rec:[],one:[],chk:{},ovr:{},cats:DEFAULT_CATS.map(c=>({...c}))};
-try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+let loadIssue="";
+{const r=lsGet(KEY);
+ if(r){try{S=Object.assign(S,JSON.parse(r))}catch(e){
+   // données illisibles : on garde une copie brute au lieu de les écraser en silence
+   lsSet(KEY+".corrupt",r);loadIssue="unreadable"}}}
 if(!Array.isArray(S.cats)||!S.cats.length)S.cats=DEFAULT_CATS.map(c=>({...c}));
 if(!S.cats.some(c=>c.id==="autre"))S.cats.push({...DEFAULT_CATS[10]});
 const getCat=id=>S.cats.find(c=>c.id===id)||S.cats.find(c=>c.id==="autre");
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+// Enregistrement : renvoie false (et prévient l'utilisateur) si le stockage échoue
+let storageError=false,persistAsked=false;
+const hasUserData=()=>[...S.rec,...S.one].some(x=>!x.ex);
+const save=()=>{
+  const ok=lsSet(KEY,JSON.stringify(S));
+  storageError=!ok;
+  if(!ok){toast("⚠️ Enregistrement impossible : exportez vos données",5000);renderBanner();return false}
+  if(!lsGet("monbudget.dirty"))lsSet("monbudget.dirty",String(Date.now()));
+  // Demande au navigateur de ne pas effacer les données (une fois par session, après une vraie saisie)
+  if(!persistAsked&&hasUserData()&&navigator.storage&&navigator.storage.persist){
+    persistAsked=true;navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{});
+  }
+  return true;
+};
 
 const $=id=>document.getElementById(id);
 const eur=n=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(n);
@@ -380,6 +407,7 @@ function render(){
   $("progBar").style.width=(all.length?done.length/all.length*100:0)+"%";
   $("progTxt").textContent=done.length+" / "+all.length+" pointés";
   $("realTxt").textContent=all.length&&done.length===all.length?"🎉 Tout est pointé":"";
+  renderBanner();
 
   // répartition charges
   const by={};all.filter(x=>x.type==="out").forEach(x=>{const k=getCat(x.cat).id;by[k]=(by[k]||0)+x.amount});
@@ -464,7 +492,7 @@ f.onsubmit=e=>{
     editing?S.one[S.one.findIndex(v=>v.id===o.id)]=o:S.one.push(o);
     if(o.date)cur=o.date.slice(0,7);
   }
-  save();dlg.close();render();toast("Enregistré ✓");
+  const ok=save();dlg.close();render();if(ok)toast("Enregistré ✓");
 };
 let delTimer;
 function resetDel(){clearTimeout(delTimer);const b=$("btnDel");b.textContent="🗑";b.dataset.armed="";}
@@ -480,7 +508,7 @@ $("btnDel").onclick=()=>{
   S[arr]=S[arr].filter(v=>v.id!==editing.id);
   for(const m in S.chk)delete S.chk[m][editing.id];
   for(const m in S.ovr||{})delete S.ovr[m][editing.id];
-  save();dlg.close();render();toast("Supprimé");
+  const ok=save();dlg.close();render();if(ok)toast("Supprimé");
 };
 dlg.addEventListener("close",resetDel);
 
@@ -504,7 +532,7 @@ cf.onsubmit=e=>{
   e.preventDefault();const n=cf.name.value.trim();if(!n)return;
   const v={name:n,icon:cf.icon.value.trim()||"🏷️",color:cf.color.value};
   if(editCat)Object.assign(S.cats.find(x=>x.id===editCat),v);else S.cats.push({id:"c"+uid(),...v});
-  save();cf.hidden=true;renderCats();render();toast("Catégorie enregistrée ✓");
+  const ok=save();cf.hidden=true;renderCats();render();if(ok)toast("Catégorie enregistrée ✓");
 };
 $("catDel").onclick=()=>{
   const b=$("catDel");if(!editCat||editCat==="autre")return;
@@ -512,7 +540,7 @@ $("catDel").onclick=()=>{
   resetCatDel();
   S.cats=S.cats.filter(c=>c.id!==editCat);
   [...S.rec,...S.one].forEach(x=>{if(x.cat===editCat)x.cat="autre"});
-  save();cf.hidden=true;renderCats();render();toast("Catégorie supprimée (lignes → Autre)");
+  const ok=save();cf.hidden=true;renderCats();render();if(ok)toast("Catégorie supprimée (lignes → Autre)");
 };
 
 // bibliothèque d'emoji
@@ -578,7 +606,7 @@ $("btnTheme").onclick=()=>{
 };
 
 // sauvegarde
-$("btnMenu").onclick=()=>$("dlgMenu").showModal();
+$("btnMenu").onclick=()=>{renderBkLast();$("dlgMenu").showModal()};
 $("btnClose").onclick=()=>$("dlgMenu").close();
 const fname=()=>"mon-budget-"+new Date().toISOString().slice(0,10)+".json";
 const FT=[{description:"Sauvegarde Mon Budget",accept:{"application/json":[".json"],"text/plain":[".txt"]}}];
@@ -607,20 +635,31 @@ $("bkHint").textContent=isIOS&&canShare
   :canShare
     ?"Sur ce téléphone, « Partager » permet d'envoyer la sauvegarde vers OneDrive. « Exporter » la place dans Téléchargements."
     :"Le fichier est enregistré dans le dossier Téléchargements de votre navigateur.";
-$("btnExport").onclick=async()=>{
+const standalone=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
+if(isIOS&&!standalone)$("bkHint").textContent+=" Conseil : ajoutez Mon Budget à l'écran d'accueil (Partager › Sur l'écran d'accueil), sinon Safari peut effacer les données après 7 jours sans visite.";
+// suivi des sauvegardes : date de la dernière, et date de la première modification non sauvegardée
+function markBackedUp(){lsSet("monbudget.lastBackup",String(Date.now()));lsDel("monbudget.dirty");renderBanner()}
+function renderBkLast(){
+  const t=+lsGet("monbudget.lastBackup");
+  $("bkLast").textContent=t?"Dernière sauvegarde : "+new Date(t).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})+".":"Aucune sauvegarde enregistrée depuis cet appareil.";
+}
+async function doExport(){
   if(canPick){
     try{
       const h=await showSaveFilePicker({suggestedName:fname(),types:FT,id:"monbudget",startIn:"documents"});
       const w=await h.createWritable();await w.write(dump());await w.close();
-      toast("Sauvegarde enregistrée ✓");
-    }catch(e){if(!aborted(e)){download();toast("Dossier non accessible ("+(e.name||"erreur")+") : fichier téléchargé")}}
-  }else{download();toast("Fichier téléchargé ✓")}
-};
+      markBackedUp();toast("Sauvegarde enregistrée ✓");
+    }catch(e){if(!aborted(e)){download();markBackedUp();toast("Dossier non accessible ("+(e.name||"erreur")+") : fichier téléchargé")}}
+  }else{download();markBackedUp();toast("Fichier téléchargé ✓")}
+  renderBkLast();
+}
+$("btnExport").onclick=doExport;
 $("btnShare").onclick=async()=>{
   const f=shareFile();
   if(!f){toast("Partage non disponible sur cet appareil");return}
-  try{await navigator.share({files:[f],title:"Sauvegarde Mon Budget"})}
-  catch(e){if(!aborted(e)){download();toast("Partage impossible : fichier téléchargé")}}
+  try{await navigator.share({files:[f],title:"Sauvegarde Mon Budget"});markBackedUp()}
+  catch(e){if(!aborted(e)){download();markBackedUp();toast("Partage impossible : fichier téléchargé")}}
+  renderBkLast();
 };
 let pending=null;
 function askImport(text){
@@ -632,14 +671,15 @@ function askImport(text){
     $("dlgImp").showModal();
   }catch(err){toast("Fichier invalide")}
 }
-$("btnImport").onclick=async()=>{
+async function doImport(){
   if(canPick){
     try{
       const [h]=await showOpenFilePicker({types:FT,id:"monbudget",startIn:"documents"});
       askImport(await (await h.getFile()).text());
     }catch(e){if(!aborted(e))$("file").click()}
   }else $("file").click();
-};
+}
+$("btnImport").onclick=doImport;
 $("file").onchange=async e=>{const f=e.target.files[0];if(f)askImport(await f.text());e.target.value=""};
 $("impNo").onclick=()=>{pending=null;$("dlgImp").close()};
 $("impOk").onclick=()=>{
@@ -648,10 +688,45 @@ $("impOk").onclick=()=>{
   if(!S.cats.some(c=>c.id==="autre"))S.cats.push({...DEFAULT_CATS[10]});
   save();render();$("dlgImp").close();$("dlgMenu").close();toast("Import réussi ✓");
 };
-let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),1800)}
+let tt;function toast(m,ms){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),ms||1800)}
+
+// bandeau d'alerte : un seul message à la fois, par priorité
+const REMIND_DAYS=14,DAY=864e5;
+function renderBanner(){
+  const w=$("warn");let msg="",btns="",info=false;
+  const all=[...S.rec,...S.one],dirty=+lsGet("monbudget.dirty"),snooze=+lsGet("monbudget.snooze");
+  if(storageError){
+    msg="⚠️ Vos dernières modifications <b>ne sont pas enregistrées</b> sur cet appareil (stockage plein ou bloqué). Exportez une sauvegarde maintenant.";
+    btns='<button class="p" data-a="export">Exporter</button>';
+  }else if(loadIssue){
+    msg="⚠️ Une partie des données enregistrées était illisible et a été ignorée. Une copie brute a été conservée.";
+    btns='<button class="p" data-a="raw">Télécharger la copie</button><button data-a="okload">OK</button>';
+  }else if(all.length&&all.every(x=>x.ex)){
+    info=true;
+    msg="Ce sont des lignes d'exemple. Si vous aviez déjà saisi votre budget ici, le navigateur l'a peut-être effacé : importez votre dernière sauvegarde.";
+    btns='<button class="p" data-a="import">Importer</button>';
+  }else if(dirty&&hasUserData()&&Date.now()-dirty>REMIND_DAYS*DAY&&!(snooze>Date.now())){
+    info=true;
+    const t=+lsGet("monbudget.lastBackup");
+    msg="💾 "+(t?"Dernière sauvegarde il y a "+Math.floor((Date.now()-t)/DAY)+" jours.":"Vous n'avez encore jamais exporté de sauvegarde.")+" Vos données ne sont que sur cet appareil.";
+    btns='<button class="p" data-a="export">Exporter</button><button data-a="later">Plus tard</button>';
+  }
+  w.hidden=!msg;w.className="warn"+(info?" info":"");
+  w.innerHTML=msg?"<p>"+msg+"</p>"+btns:"";
+}
+$("warn").onclick=e=>{
+  const a=e.target.closest("button")?.dataset.a;if(!a)return;
+  if(a==="export")doExport();
+  else if(a==="import")doImport();
+  else if(a==="later"){lsSet("monbudget.snooze",String(Date.now()+7*DAY));renderBanner()}
+  else if(a==="raw"){const r=lsGet(KEY+".corrupt")||"";const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([r],{type:"application/json"}));l.download="mon-budget-copie-brute.json";l.click();setTimeout(()=>URL.revokeObjectURL(l.href),2000)}
+  else if(a==="okload"){loadIssue="";renderBanner()}
+};
 
 // premier lancement : exemple
-if(!S.rec.length&&!S.one.length&&!localStorage.getItem("monbudget.seen")){
+// Les lignes d'exemple sont marquées (ex) : si les données ont été effacées par le navigateur,
+// un bandeau le signale au lieu de les remplacer en silence par l'exemple.
+if(!loadIssue&&!S.rec.length&&!S.one.length&&!lsGet("monbudget.seen")){
   S.rec=[
     {id:uid(),type:"in",name:"Salaire",amount:2000,cat:"salaire",day:28,from:"",to:""},
     {id:uid(),type:"out",name:"Loyer",amount:700,cat:"logement",day:5,from:"",to:""},
@@ -659,7 +734,8 @@ if(!S.rec.length&&!S.one.length&&!localStorage.getItem("monbudget.seen")){
     {id:uid(),type:"out",name:"Internet / mobile",amount:35,cat:"abonnement",day:15,from:"",to:""}
   ];
   S.one=[{id:uid(),type:"out",name:"Dépense ponctuelle (exemple)",amount:120,cat:"autre",date:cur+"-20"}];
-  save();try{localStorage.setItem("monbudget.seen","1")}catch(e){}
+  S.rec.forEach(x=>x.ex=1);S.one.forEach(x=>x.ex=1);
+  save();lsDel("monbudget.dirty");lsSet("monbudget.seen","1");
 }
 render();
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
