@@ -444,8 +444,8 @@ function render(){
   // répartition charges
   const by={};all.filter(x=>x.type==="out").forEach(x=>{const k=getCat(x.cat).id;by[k]=(by[k]||0)+x.amount});
   const keys=Object.keys(by).sort((a,b)=>by[b]-by[a]);
-  $("stack").innerHTML=keys.map(k=>`<i style="width:${by[k]/outT*100}%;background:${getCat(k).color}" title="${esc(getCat(k).name)}"></i>`).join("");
-  $("legend").innerHTML=keys.length?keys.map(k=>`<span style="--c:${getCat(k).color}">${getCat(k).icon} ${eur(by[k])}</span>`).join(""):"<span style='--c:transparent'>Aucune charge ce mois-ci</span>";
+  $("stack").innerHTML=keys.map(k=>`<i style="width:${by[k]/outT*100}%;background:${esc(getCat(k).color)}" title="${esc(getCat(k).name)}"></i>`).join("");
+  $("legend").innerHTML=keys.length?keys.map(k=>`<span style="--c:${esc(getCat(k).color)}">${esc(getCat(k).icon)} ${eur(by[k])}</span>`).join(""):"<span style='--c:transparent'>Aucune charge ce mois-ci</span>";
 
   let shown=all;
   if(filter==="in"||filter==="out")shown=all.filter(x=>x.type===filter);
@@ -453,15 +453,16 @@ function render(){
   $("list").innerHTML=shown.length?shown.map(x=>{
     const c=checked(cur,x.id),adj=x.type==="adj",cat=getCat(x.cat);
     const plus=adj?x.amount>=0:x.type==="in";
-    return `<div class="item ${c?"done":""}" data-id="${x.id}" data-kind="${x.kind}">
+    return `<div class="item ${c?"done":""}" data-id="${esc(x.id)}" data-kind="${esc(x.kind)}">
       <input type="checkbox" class="chk" ${c?"checked":""} aria-label="Pointer">
-      <div class="ico">${adj?"⚖️":cat.icon}</div>
+      <div class="ico">${adj?"⚖️":esc(cat.icon)}</div>
       <div class="info"><div class="nm">${esc(x.name)}</div>
         <div class="sub">Le ${x.day}${adj?'<span class="tag">ajustement</span>':x.kind==="one"?'<span class="tag">ponctuel</span>':'<span class="tag">fixe</span>'}${x.ovr?`<span class="tag">modifié · habituel ${eur(x.base)}</span>`:""}</div></div>
       <div class="amt ${plus?"pos":"neg"}">${plus?"+":"−"}${eur(Math.abs(x.amount))}</div>
     </div>`}).join(""):`<div class="empty">Rien à afficher.<br>Appuyez sur <b>+</b> pour ajouter une ligne.</div>`;
 }
-const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// échappe tout texte inséré dans du HTML (contenu ou attribut)
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 // interactions
 $("prev").onclick=()=>{cur=shift(cur,-1);render()};
@@ -545,9 +546,9 @@ $("btnDel").onclick=()=>{
 dlg.addEventListener("close",resetDel);
 
 // ---------- catégories ----------
-function fillCats(v){f.cat.innerHTML=S.cats.map(c=>`<option value="${c.id}">${c.icon} ${esc(c.name)}</option>`).join("");f.cat.value=getCat(v||"autre").id}
+function fillCats(v){f.cat.innerHTML=S.cats.map(c=>`<option value="${esc(c.id)}">${esc(c.icon)} ${esc(c.name)}</option>`).join("");f.cat.value=getCat(v||"autre").id}
 const cdlg=$("dlgCats"),cf=$("catForm");let editCat=null,delTimer2;
-function renderCats(){$("catList").innerHTML=S.cats.map(c=>`<button type="button" class="catrow" data-id="${c.id}"><span class="dot" style="background:${c.color}"></span><span class="ci">${c.icon}</span><span class="cn">${esc(c.name)}</span><span>✏️</span></button>`).join("")}
+function renderCats(){$("catList").innerHTML=S.cats.map(c=>`<button type="button" class="catrow" data-id="${esc(c.id)}"><span class="dot" style="background:${esc(c.color)}"></span><span class="ci">${esc(c.icon)}</span><span class="cn">${esc(c.name)}</span><span>✏️</span></button>`).join("")}
 function resetCatDel(){clearTimeout(delTimer2);$("catDel").textContent="🗑";$("catDel").dataset.armed=""}
 function openCatForm(id){
   editCat=id||null;const c=id?S.cats.find(x=>x.id===id):{icon:"🏷️",name:"",color:"#6366f1"};
@@ -619,9 +620,9 @@ function drawChart(){
   $("chTitle").textContent=(chKind==="out"?"Charges":"Revenus")+" · "+monthName(cur);
   if(!tot){$("chBody").innerHTML='<div class="empty">Rien à afficher pour ce mois.</div>';return}
   const pct=v=>Math.round(v/tot*100)+" %";
-  const legend=rows.map(r=>`<div class="lg"><span class="dot" style="background:${r.c.color}"></span><span class="n">${r.c.icon} ${esc(r.c.name)}</span><span class="p">${pct(r.v)}</span><b>${eur(r.v)}</b></div>`).join("")+`<div class="lg" style="border:0"><span class="n"><b>Total</b></span><b>${eur(tot)}</b></div>`;
+  const legend=rows.map(r=>`<div class="lg"><span class="dot" style="background:${esc(r.c.color)}"></span><span class="n">${esc(r.c.icon)} ${esc(r.c.name)}</span><span class="p">${pct(r.v)}</span><b>${eur(r.v)}</b></div>`).join("")+`<div class="lg" style="border:0"><span class="n"><b>Total</b></span><b>${eur(tot)}</b></div>`;
   let a=0;
-  const paths=rows.map(r=>{const a1=a+r.v/tot*2*Math.PI;const p=`<path d="${slice(a,a1,100,60)}" fill="${r.c.color}" stroke="var(--card)" stroke-width="2"><title>${esc(r.c.name)} : ${eur(r.v)}</title></path>`;a=a1;return p}).join("");
+  const paths=rows.map(r=>{const a1=a+r.v/tot*2*Math.PI;const p=`<path d="${slice(a,a1,100,60)}" fill="${esc(r.c.color)}" stroke="var(--card)" stroke-width="2"><title>${esc(r.c.name)} : ${eur(r.v)}</title></path>`;a=a1;return p}).join("");
   const mid=`<text x="110" y="106" text-anchor="middle" font-size="12" style="fill:var(--muted)">Total</text><text x="110" y="126" text-anchor="middle" font-size="16" font-weight="800" style="fill:var(--ink)">${eur(tot)}</text>`;
   $("chBody").innerHTML=`<svg viewBox="0 0 220 220" style="width:100%;max-width:260px;display:block;margin:6px auto">${paths}${mid}</svg>${legend}`;
 }
