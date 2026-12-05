@@ -283,6 +283,7 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
     <button class="btn p" id="btnExport">⬇️ Exporter (choisir le dossier)</button>
     <button class="btn" id="btnShare" hidden>📤 Partager (OneDrive, Drive…)</button>
     <button class="btn" id="btnImport">⬆️ Importer (choisir un fichier)</button>
+    <button class="btn" id="btnUndoImp" hidden>↩️ Annuler le dernier import</button>
     <div class="hint" id="bkHint"></div>
     <div class="hint" id="bkLast"></div>
     <input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden>
@@ -338,14 +339,46 @@ const KEY="monbudget.v1";
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
 const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
+// Validation / normalisation des données (stockage local et fichiers importés).
+// Renvoie null si la structure est inutilisable, sinon {data, dropped} (lignes illisibles écartées).
+const YM=/^\d{4}-(0[1-9]|1[0-2])$/,YMD=/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/,HEX=/^#[0-9a-f]{6}$/i;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const txt=(v,max)=>Array.from(typeof v==="string"?v:typeof v==="number"?String(v):"").slice(0,max).join("");
+const num=v=>{const n=typeof v==="string"?parseFloat(v):v;return typeof n==="number"&&isFinite(n)?Math.round(n*100)/100:null};
+const isObj=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
+function normalize(d){
+  if(!isObj(d)||!Array.isArray(d.rec)||!Array.isArray(d.one))return null;
+  let dropped=0;const ids=new Set();
+  const line=(x,kind)=>{
+    const type=isObj(x)&&["in","out","adj"].includes(x.type)?x.type:null,amount=type&&num(x.amount);
+    if(!type||amount===null||(kind==="one"&&!YMD.test(x.date))){dropped++;return null}
+    let id=txt(x.id,40);while(!id||ids.has(id))id=uid();ids.add(id);
+    const o={id,type,name:txt(x.name,60).trim()||"Sans nom",amount:type==="adj"?amount:Math.abs(amount),cat:txt(x.cat,40)||"autre"};
+    if(kind==="rec"){o.day=Math.min(31,Math.max(1,Math.round(num(x.day))||1));o.from=YM.test(x.from)?x.from:"";o.to=YM.test(x.to)?x.to:""}
+    else o.date=x.date;
+    if(x.ex)o.ex=1;
+    return o;
+  };
+  const rec=d.rec.map(x=>line(x,"rec")).filter(Boolean),one=d.one.map(x=>line(x,"one")).filter(Boolean);
+  const map=(m,val)=>{const r={};if(isObj(m))for(const k of Object.keys(m)){if(!YM.test(k)||!isObj(m[k]))continue;const sub={};
+    for(const id of Object.keys(m[k])){if(id==="__proto__")continue;const v=val(m[k][id]);if(v!==null)sub[id]=v}r[k]=sub}return r};
+  const chk=map(d.chk,v=>v?true:null),ovr=map(d.ovr,v=>{const n=num(v);return n===null?null:Math.abs(n)});
+  const cats=[],cids=new Set();
+  if(Array.isArray(d.cats))for(const c of d.cats){
+    const id=isObj(c)&&txt(c.id,40);if(!id||cids.has(id))continue;cids.add(id);
+    cats.push({id,icon:txt(c.icon,8).trim()||"🏷️",name:txt(c.name,30).trim()||"Sans nom",color:HEX.test(c.color)?c.color:"#94a3b8"});
+  }
+  if(!cats.length)DEFAULT_CATS.forEach(c=>cats.push({...c}));
+  if(!cats.some(c=>c.id==="autre"))cats.push({...DEFAULT_CATS[10]});
+  return {data:{rec,one,chk,ovr,cats},dropped};
+}
 let S={rec:[],one:[],chk:{},ovr:{},cats:DEFAULT_CATS.map(c=>({...c}))};
 let loadIssue="";
 {const r=lsGet(KEY);
- if(r){try{S=Object.assign(S,JSON.parse(r))}catch(e){
-   // données illisibles : on garde une copie brute au lieu de les écraser en silence
-   lsSet(KEY+".corrupt",r);loadIssue="unreadable"}}}
-if(!Array.isArray(S.cats)||!S.cats.length)S.cats=DEFAULT_CATS.map(c=>({...c}));
-if(!S.cats.some(c=>c.id==="autre"))S.cats.push({...DEFAULT_CATS[10]});
+ if(r){let n=null;try{n=normalize(JSON.parse(r))}catch(e){}
+   if(n)S=n.data;
+   // données illisibles (tout ou partie) : on garde une copie brute au lieu de les écraser en silence
+   if(!n||n.dropped){lsSet(KEY+".corrupt",r);loadIssue=n?"partial":"unreadable"}}}
 const getCat=id=>S.cats.find(c=>c.id===id)||S.cats.find(c=>c.id==="autre");
 // Enregistrement : renvoie false (et prévient l'utilisateur) si le stockage échoue
 let storageError=false,persistAsked=false;
@@ -364,7 +397,6 @@ const save=()=>{
 
 const $=id=>document.getElementById(id);
 const eur=n=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(n);
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const now=new Date();
 let cur=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
 let filter="all";
@@ -664,10 +696,12 @@ $("btnShare").onclick=async()=>{
 let pending=null;
 function askImport(text){
   try{
-    const d=JSON.parse(text);
-    if(!Array.isArray(d.rec)||!Array.isArray(d.one))throw 0;
-    pending=d;
-    $("impInfo").textContent=d.rec.length+" ligne(s) fixe(s), "+d.one.length+" ponctuelle(s), "+(Array.isArray(d.cats)?d.cats.length:0)+" catégorie(s). Vos données actuelles seront remplacées.";
+    const n=normalize(JSON.parse(text));
+    if(!n||(!n.data.rec.length&&!n.data.one.length&&n.dropped))throw 0;
+    const d=n.data;pending=d;
+    $("impInfo").textContent=d.rec.length+" ligne(s) fixe(s), "+d.one.length+" ponctuelle(s), "+d.cats.length+" catégorie(s)"
+      +(n.dropped?" ("+n.dropped+" ligne(s) illisible(s) ignorée(s))":"")
+      +". Vos données actuelles seront remplacées ; une copie est gardée sur cet appareil pour pouvoir annuler l'import.";
     $("dlgImp").showModal();
   }catch(err){toast("Fichier invalide")}
 }
@@ -683,10 +717,25 @@ $("btnImport").onclick=doImport;
 $("file").onchange=async e=>{const f=e.target.files[0];if(f)askImport(await f.text());e.target.value=""};
 $("impNo").onclick=()=>{pending=null;$("dlgImp").close()};
 $("impOk").onclick=()=>{
-  const d=pending;if(!d)return;pending=null;
-  S={rec:d.rec,one:d.one,chk:d.chk||{},ovr:d.ovr||{},cats:Array.isArray(d.cats)&&d.cats.length?d.cats:DEFAULT_CATS.map(c=>({...c}))};
-  if(!S.cats.some(c=>c.id==="autre"))S.cats.push({...DEFAULT_CATS[10]});
-  save();render();$("dlgImp").close();$("dlgMenu").close();toast("Import réussi ✓");
+  const d=pending;if(!d)return;pending=null;$("dlgImp").close();
+  // copie des données actuelles avant remplacement (annulable depuis le menu)
+  if(!lsSet(KEY+".prev",JSON.stringify(S))){toast("Impossible de garder une copie de vos données : import annulé. Exportez-les d'abord.",5000);return}
+  const old=S;S=d;
+  try{render()}catch(e){S=old;render();toast("Import impossible : fichier incohérent",4000);return}
+  const ok=save();$("dlgMenu").close();$("btnUndoImp").hidden=false;
+  if(ok){markBackedUp();toast("Import réussi ✓")}
+};
+let undoTimer;
+function resetUndo(){clearTimeout(undoTimer);const b=$("btnUndoImp");b.textContent="↩️ Annuler le dernier import";b.dataset.armed=""}
+$("btnUndoImp").hidden=!lsGet(KEY+".prev");
+$("btnUndoImp").onclick=()=>{
+  const b=$("btnUndoImp");
+  if(!b.dataset.armed){b.dataset.armed="1";b.textContent="Confirmer : revenir aux données d'avant l'import ?";undoTimer=setTimeout(resetUndo,4000);return}
+  resetUndo();
+  let n=null;try{n=normalize(JSON.parse(lsGet(KEY+".prev")))}catch(e){}
+  if(!n){toast("Copie introuvable ou illisible");b.hidden=true;return}
+  S=n.data;render();
+  if(save()){lsDel(KEY+".prev");b.hidden=true;$("dlgMenu").close();toast("Import annulé ✓")}
 };
 let tt;function toast(m,ms){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),ms||1800)}
 
