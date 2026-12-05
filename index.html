@@ -396,6 +396,7 @@ const save=()=>{
 };
 
 const $=id=>document.getElementById(id);
+const r2=n=>Math.round(n*100)/100; // arrondi au centime : évite « -0,00 € » dû aux flottants
 const eur=n=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(n);
 const now=new Date();
 let cur=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
@@ -423,12 +424,12 @@ const checked=(ym,id)=>!!(S.chk[ym]&&S.chk[ym][id]);
 function render(){
   $("monthLabel").textContent=monthName(cur);
   const all=items(cur);
-  const sum=(arr,t)=>arr.filter(x=>x.type===t).reduce((s,x)=>s+x.amount,0);
+  const sum=(arr,t)=>r2(arr.filter(x=>x.type===t).reduce((s,x)=>s+x.amount,0));
   const done=all.filter(x=>checked(cur,x.id));
-  const inT=sum(all,"in"),outT=sum(all,"out"),adjT=sum(all,"adj"),diff=inT-outT+adjT;
+  const inT=sum(all,"in"),outT=sum(all,"out"),adjT=sum(all,"adj"),diff=r2(inT-outT+adjT);
   $("sumIn").textContent=eur(inT);$("sumOut").textContent=eur(outT);
   const d=$("diff");d.textContent=(diff>0?"+":"")+eur(diff);d.className="big "+(diff>=0?"pos":"neg");
-  const cIn=sum(done,"in"),cOut=sum(done,"out"),cReal=cIn-cOut+sum(done,"adj");
+  const cIn=sum(done,"in"),cOut=sum(done,"out"),cReal=r2(cIn-cOut+sum(done,"adj"));
   $("cIn").textContent=eur(cIn);$("cOut").textContent=eur(cOut);
   const cd=$("cDiff");cd.textContent=(cReal>0?"+":"")+eur(cReal);
   $("realBox").className="real "+(cReal>=0?"in":"out");
@@ -442,9 +443,9 @@ function render(){
   renderBanner();
 
   // répartition charges
-  const by={};all.filter(x=>x.type==="out").forEach(x=>{const k=getCat(x.cat).id;by[k]=(by[k]||0)+x.amount});
+  const by={};all.filter(x=>x.type==="out").forEach(x=>{const k=getCat(x.cat).id;by[k]=r2((by[k]||0)+x.amount)});
   const keys=Object.keys(by).sort((a,b)=>by[b]-by[a]);
-  $("stack").innerHTML=keys.map(k=>`<i style="width:${by[k]/outT*100}%;background:${esc(getCat(k).color)}" title="${esc(getCat(k).name)}"></i>`).join("");
+  $("stack").innerHTML=keys.map(k=>`<i style="width:${outT?by[k]/outT*100:0}%;background:${esc(getCat(k).color)}" title="${esc(getCat(k).name)}"></i>`).join("");
   $("legend").innerHTML=keys.length?keys.map(k=>`<span style="--c:${esc(getCat(k).color)}">${esc(getCat(k).icon)} ${eur(by[k])}</span>`).join(""):"<span style='--c:transparent'>Aucune charge ce mois-ci</span>";
 
   let shown=all;
@@ -509,15 +510,17 @@ $("fab").onclick=()=>openForm();
 $("btnCancel").onclick=()=>dlg.close();
 f.onsubmit=e=>{
   e.preventDefault();
-  const adj=f.type.value==="adj",val=parseFloat(f.amount.value)||0;
+  const adj=f.type.value==="adj",val=r2(parseFloat(f.amount.value)||0);
+  if(!f.name.value.trim()){f.name.value="";f.reportValidity();return}
   const base={id:editing?editing.id:uid(),type:f.type.value,name:f.name.value.trim(),amount:adj?(f.sign.value==="-1"?-1:1)*Math.abs(val):Math.abs(val),cat:adj?"autre":f.cat.value};
   const kind=editing?editing.kind:(adj?"one":f.kind.value);
   if(kind==="rec"){
     const r={...base,day:Math.min(31,Math.max(1,+f.day.value||1)),from:f.from.value,to:f.to.value};
+    if(r.from&&r.to&&r.from>r.to){toast("« Jusqu'à » doit être après « À partir de »",3000);return}
     editing?S.rec[S.rec.findIndex(v=>v.id===r.id)]=r:S.rec.push(r);
     if(editing){
       S.ovr=S.ovr||{};const v=f.ovr.value;
-      if(v!==""&&parseFloat(v)!==r.amount)(S.ovr[cur]=S.ovr[cur]||{})[r.id]=Math.abs(parseFloat(v));
+      if(v!==""&&r2(parseFloat(v))!==r.amount)(S.ovr[cur]=S.ovr[cur]||{})[r.id]=r2(Math.abs(parseFloat(v)));
       else if(S.ovr[cur])delete S.ovr[cur][r.id];
     }
   }else{
@@ -614,9 +617,9 @@ function slice(a0,a1,R,r){
 }
 function drawChart(){
   [...$("chKind").children].forEach(b=>b.classList.toggle("on",b.dataset.k===chKind));
-  const by={};items(cur).filter(x=>x.type===chKind).forEach(x=>{const k=getCat(x.cat).id;by[k]=(by[k]||0)+x.amount});
+  const by={};items(cur).filter(x=>x.type===chKind).forEach(x=>{const k=getCat(x.cat).id;by[k]=r2((by[k]||0)+x.amount)});
   const rows=Object.keys(by).map(k=>({c:getCat(k),v:by[k]})).sort((a,b)=>b.v-a.v);
-  const tot=rows.reduce((t,r)=>t+r.v,0),max=rows.length?rows[0].v:0;
+  const tot=r2(rows.reduce((t,r)=>t+r.v,0)),max=rows.length?rows[0].v:0;
   $("chTitle").textContent=(chKind==="out"?"Charges":"Revenus")+" · "+monthName(cur);
   if(!tot){$("chBody").innerHTML='<div class="empty">Rien à afficher pour ce mois.</div>';return}
   const pct=v=>Math.round(v/tot*100)+" %";
@@ -641,7 +644,8 @@ $("btnTheme").onclick=()=>{
 // sauvegarde
 $("btnMenu").onclick=()=>{renderBkLast();$("dlgMenu").showModal()};
 $("btnClose").onclick=()=>$("dlgMenu").close();
-const fname=()=>"mon-budget-"+new Date().toISOString().slice(0,10)+".json";
+// date locale (toISOString donnait la veille entre minuit et 1-2 h en France)
+const fname=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return "mon-budget-"+d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+".json"};
 const FT=[{description:"Sauvegarde Mon Budget",accept:{"application/json":[".json"],"text/plain":[".txt"]}}];
 const dump=()=>JSON.stringify(S,null,2);
 const aborted=e=>e&&(e.name==="AbortError");
@@ -757,8 +761,7 @@ function renderBanner(){
     btns='<button class="p" data-a="import">Importer</button>';
   }else if(dirty&&hasUserData()&&Date.now()-dirty>REMIND_DAYS*DAY&&!(snooze>Date.now())){
     info=true;
-    const t=+lsGet("monbudget.lastBackup");
-    msg="💾 "+(t?"Dernière sauvegarde il y a "+Math.floor((Date.now()-t)/DAY)+" jours.":"Vous n'avez encore jamais exporté de sauvegarde.")+" Vos données ne sont que sur cet appareil.";
+    msg="💾 Vos modifications des "+Math.floor((Date.now()-dirty)/DAY)+" derniers jours ne sont enregistrées que sur cet appareil. Pensez à exporter une sauvegarde.";
     btns='<button class="p" data-a="export">Exporter</button><button data-a="later">Plus tard</button>';
   }
   w.hidden=!msg;w.className="warn"+(info?" info":"");
