@@ -90,6 +90,8 @@ form h2{margin:0;font-size:20px}
 .seg label:has(input:checked){background:var(--card);color:var(--brand);box-shadow:0 2px 8px rgba(0,0,0,.1)}
 .seg label:has(input[value=in]:checked){color:var(--in)}
 .seg label:has(input[value=out]:checked){color:var(--out)}
+#segSign label:has(input[value="1"]:checked){color:var(--in)}
+#segSign label:has(input[value="-1"]:checked){color:var(--out)}
 .f{display:grid;gap:4px}
 .f span{font-size:12px;font-weight:600;color:var(--muted)}
 .f input,.f select{background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;width:100%}
@@ -231,6 +233,10 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
     <div class="seg" id="segKind">
       <label><input type="radio" name="kind" value="rec" checked><span>🔁 Fixe (chaque mois)</span></label>
       <label><input type="radio" name="kind" value="one"><span>📌 Ponctuel</span></label>
+    </div>
+    <div class="seg" id="segSign" hidden>
+      <label><input type="radio" name="sign" value="1" checked><span>➕ Ajouter au solde</span></label>
+      <label><input type="radio" name="sign" value="-1"><span>➖ Retirer du solde</span></label>
     </div>
     <label class="f"><span>Libellé</span><input name="name" required maxlength="60" placeholder="ex : Loyer, Salaire…"></label>
     <div class="g2">
@@ -419,8 +425,7 @@ function syncKind(){
   $("recFields").hidden=one;$("oneFields").hidden=!one;
   f.date.required=one;
   $("segKind").hidden=adj;$("catField").hidden=adj;$("adjHint").hidden=!adj;
-  f.amount.min=adj?"":"0";
-  $("amtLabel").textContent=adj?"Montant (€, négatif possible)":"Montant (€)";
+  $("segSign").hidden=!adj;
 }
 f.addEventListener("change",syncKind);
 function openForm(id,kind){
@@ -431,7 +436,7 @@ function openForm(id,kind){
   f.date.value=cur+"-"+String(Math.min(now.getDate(),daysIn(cur))).padStart(2,"0");
   if(id){
     const x=(kind==="rec"?S.rec:S.one).find(v=>v.id===id);
-    f.type.value=x.type;f.kind.value=kind;f.name.value=x.name;f.amount.value=x.amount;f.cat.value=getCat(x.cat).id;
+    f.type.value=x.type;f.kind.value=kind;f.name.value=x.name;f.amount.value=Math.abs(x.amount);f.sign.value=x.type==="adj"&&x.amount<0?"-1":"1";f.cat.value=getCat(x.cat).id;
     if(kind==="rec"){f.day.value=x.day;f.from.value=x.from||"";f.to.value=x.to||"";
       const ov=S.ovr&&S.ovr[cur]&&S.ovr[cur][id];if(ov!==undefined)f.ovr.value=ov;
       $("ovrLabel").textContent="Montant pour "+monthName(cur)+" seulement (€)";$("ovrField").hidden=false}else f.date.value=x.date;
@@ -444,7 +449,7 @@ $("btnCancel").onclick=()=>dlg.close();
 f.onsubmit=e=>{
   e.preventDefault();
   const adj=f.type.value==="adj",val=parseFloat(f.amount.value)||0;
-  const base={id:editing?editing.id:uid(),type:f.type.value,name:f.name.value.trim(),amount:adj?val:Math.abs(val),cat:adj?"autre":f.cat.value};
+  const base={id:editing?editing.id:uid(),type:f.type.value,name:f.name.value.trim(),amount:adj?(f.sign.value==="-1"?-1:1)*Math.abs(val):Math.abs(val),cat:adj?"autre":f.cat.value};
   const kind=editing?editing.kind:(adj?"one":f.kind.value);
   if(kind==="rec"){
     const r={...base,day:Math.min(31,Math.max(1,+f.day.value||1)),from:f.from.value,to:f.to.value};
