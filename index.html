@@ -498,7 +498,7 @@ function calc(ym){
   const outT=r2(fixT+oneT),pIn=sumOf(done,isIn),pOut=sumOf(done,isOut),uIn=sumOf(rest,isIn),uOut=sumOf(rest,isOut);
   const b=bankOf(ym),legacy=sumOf(all,x=>x.type==="adj");
   const adjT=b?0:legacy,diff=b?r2(b.amount+uIn-uOut):r2(inT-outT+adjT);
-  return {lines,done,rest,inT,fixT,oneT,outT,pIn,pOut,uIn,uOut,b,legacy,diff,adjT};
+  return {lines,done,inT,fixT,oneT,outT,pIn,pOut,uIn,uOut,b,legacy,diff,adjT};
 }
 const dayFmt=t=>new Date(t).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}).replace(/^1 /,"1er ");
 // « aujourd'hui à 8:40 », « hier », « le 3 décembre (il y a 3 jours) »
@@ -513,7 +513,7 @@ const STALE_DAYS=3;
 function render(){
   now=new Date();
   $("monthLabel").textContent=monthName(cur);
-  const K=calc(cur),{lines,done,rest,inT,fixT,oneT,outT,uIn,uOut,b,diff,adjT}=K;
+  const K=calc(cur),{lines,done,inT,fixT,oneT,outT,uIn,uOut,b,diff,adjT}=K;
   const isCur=cur===thisYM,dl=daysLeft(cur);
 
   // 1. reste à vivre + montant par jour + formule
@@ -810,7 +810,6 @@ const P=(a,r)=>[(110+r*Math.sin(a)).toFixed(2),(110-r*Math.cos(a)).toFixed(2)];
 function slice(a0,a1,R,r){
   if(a1-a0>=2*Math.PI-1e-4)a1=a0+2*Math.PI-1e-4;
   const L=a1-a0>Math.PI?1:0,[x0,y0]=P(a0,R),[x1,y1]=P(a1,R);
-  if(!r)return `M110 110L${x0} ${y0}A${R} ${R} 0 ${L} 1 ${x1} ${y1}Z`;
   const [x2,y2]=P(a1,r),[x3,y3]=P(a0,r);
   return `M${x0} ${y0}A${R} ${R} 0 ${L} 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 ${L} 0 ${x3} ${y3}Z`;
 }
@@ -870,7 +869,7 @@ const shareFile=()=>{
   try{if(navigator.canShare)return cands.find(f=>navigator.canShare({files:[f]}))||null}catch(e){}
   return null;
 };
-let canShare=!!shareFile();
+const canShare=!!shareFile();
 $("btnShare").hidden=!(canShare&&!canPick); // sur PC, la fenêtre « Enregistrer sous » suffit
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 $("bkHint").textContent=isIOS&&canShare
