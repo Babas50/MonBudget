@@ -583,8 +583,8 @@ function render(){
   $("lists").innerHTML=html||`<div class="empty">Aucune ligne ce mois-ci.<br>Touchez <b>Ajouter une ligne</b> en bas de l'écran.</div>`;
 }
 let rowHtml=null;
-// ancienne préférence « Afficher le quotidien » : plus utilisée
-lsDel("monbudget.showDaily");
+// anciennes préférences d'affichage plus utilisées : « Afficher le quotidien » et type de graphique
+lsDel("monbudget.showDaily");lsDel("monbudget.chart");
 // échappe tout texte inséré dans du HTML (contenu ou attribut)
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
