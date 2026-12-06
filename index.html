@@ -565,7 +565,7 @@ function render(){
   if(!pb.hidden)pb.innerHTML=`<p>Solde de <b>${eur(pendingBank.amount)}</b> à enregistrer. Pointez les lignes déjà passées sur le compte (repérées par « date passée »), puis enregistrez-le.</p>`
     +`<button class="p" data-a="save">Enregistrer le solde</button><button data-a="drop">Annuler</button>`;
 
-  // 4. listes
+  // 3. listes
   const row=x=>{
     const c=checked(cur,x.id),cat=getCat(x.cat),plus=x.type==="in",late=isLate(cur,x);
     return `<div class="ln ${c?"done":""} ${late?"late":""}" data-id="${esc(x.id)}" data-kind="${esc(x.kind)}">
@@ -799,7 +799,7 @@ $("emTabs").onclick=e=>{const b=e.target.closest("button");if(b){emG=+b.dataset.
 $("emGrid").onclick=e=>{const b=e.target.closest("button");if(!b)return;cf.icon.value=b.dataset.e;$("emBtn").textContent=b.dataset.e;$("emPicker").hidden=true};
 cf.icon.addEventListener("input",()=>{$("emBtn").textContent=cf.icon.value||"🏷️"});
 
-// ---------- graphiques ----------
+// ---------- détail par catégorie (fenêtre ouverte depuis la barre) ----------
 let chKind="out";
 const cdg=$("dlgChart");
 const open2=()=>{drawChart();cdg.showModal()};
