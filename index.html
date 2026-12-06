@@ -17,16 +17,16 @@
 :root{
   --bg:#f3f4fb;--card:#fff;--ink:#1e1b3a;--muted:#6b7090;--line:#e8e9f5;
   --brand:#4f46e5;--brand2:#7c3aed;--in:#10b981;--in-bg:#d1fae5;--out:#ef4444;--out-bg:#fee2e2;
-  --shadow:0 6px 24px rgba(79,70,229,.10);
+  --shadow:0 6px 24px rgba(79,70,229,.10);--warn:#b45309;
 }
 :root[data-theme="dark"]{
   --bg:#12111f;--card:#1c1b30;--ink:#ecebff;--muted:#9a9cc0;--line:#2b2a45;
-  --in-bg:#0d3b2e;--out-bg:#4a1d24;--shadow:0 6px 24px rgba(0,0,0,.35);
+  --in-bg:#0d3b2e;--out-bg:#4a1d24;--shadow:0 6px 24px rgba(0,0,0,.35);--warn:#fbbf24;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#12111f;--card:#1c1b30;--ink:#ecebff;--muted:#9a9cc0;--line:#2b2a45;
-    --in-bg:#0d3b2e;--out-bg:#4a1d24;--shadow:0 6px 24px rgba(0,0,0,.35);
+    --in-bg:#0d3b2e;--out-bg:#4a1d24;--shadow:0 6px 24px rgba(0,0,0,.35);--warn:#fbbf24;
   }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -191,6 +191,23 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 .adjv .btn{flex:none;padding:10px 16px}
 .adjd{margin-top:4px;font-size:14px;color:var(--muted)}
 .adjd b{color:var(--ink);font-variant-numeric:tabular-nums}
+.adjv b.na{color:var(--muted);cursor:default}
+.perday{font-size:15px;color:var(--muted);margin-bottom:2px}
+.perday b{color:var(--ink);font-variant-numeric:tabular-nums}
+.fx.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bk{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--bg);font-size:13px;color:var(--muted)}
+.bk p{margin:0;flex:1 1 170px}
+.bk b{color:var(--ink)}
+.bk.stale{background:var(--out-bg)}
+.bk.stale p,.bk.stale b{color:var(--out)}
+.bk .btn{flex:none;padding:9px 14px;font-size:14px}
+.ln.late .sub em{font-style:normal;font-weight:700;color:var(--warn)}
+.ln.late{box-shadow:inset 4px 0 0 var(--warn)}
+.latelist{max-height:40vh;overflow-y:auto;border:1px solid var(--line);box-shadow:none}
+.latelist .ln{min-height:46px}
+#bankPend{margin-top:18px}
+:root[data-theme="dark"] .linkbtn{color:#a5b4fc}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .linkbtn{color:#a5b4fc}}
 .grp{margin-top:18px}
 .gh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 4px 6px}
 .gh h3{margin:0;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
@@ -238,12 +255,10 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
     <div class="balance hero">
       <small>Reste à vivre</small>
       <div class="big" id="diff">0 €</div>
-      <div class="fx" aria-label="Calcul du reste à vivre">
-        <div><span>Revenus</span><b id="sumIn">0 €</b></div>
-        <div><span><i class="op">−</i>Charges</span><b id="sumOut">0 €</b></div>
-        <div><span id="fxAdjLbl"><i class="op">−</i>Dépenses courantes</span><b id="fxAdj">0 €</b></div>
-      </div>
+      <div class="perday" id="perDay" hidden></div>
+      <div class="fx" id="fx" aria-label="Calcul du reste à vivre"></div>
       <div class="fxl" id="fxLine"></div>
+      <div class="bk" id="bank" hidden></div>
       <div class="rep">
         <div class="stack" id="stack"></div>
         <div class="legend" id="legend"></div>
@@ -252,17 +267,10 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
       </div>
       <div class="ptg"><span>Pointé : <b id="progTxt">0 / 0</b></span><span>Reste à payer : <b id="tOut">0 €</b></span><span>Solde pointé : <b id="cDiff">0 €</b></span></div>
     </div>
-    <div class="panel" id="adjCard">
-      <div class="adjh">
-        <div><h3>Dépenses courantes (ajustement)</h3><p class="hint">Pour ce que le logiciel ne prévoit pas : courses, essence…</p></div>
-        <span class="pill">Inclus automatiquement</span>
-      </div>
-      <div class="adjv"><b id="adjAmt" role="button" tabindex="0">0 €</b><button class="btn" id="adjEdit" type="button">Modifier</button></div>
-      <div class="adjd" id="adjDay"></div>
-      <button class="linkbtn" id="adjPrev" type="button" hidden></button>
-    </div>
+    <div class="panel" id="adjCard"></div>
   </section>
   <div class="warn" id="warn" hidden></div>
+  <div class="warn info" id="bankPend" hidden></div>
   <div id="lists"></div>
 </main>
 
@@ -310,21 +318,29 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
   </form>
 </dialog>
 
-<dialog id="dlgAdj">
-  <form id="adjForm" method="dialog">
-    <h2>Dépenses courantes</h2>
-    <div class="hint" id="adjFormHint"></div>
-    <div class="seg" id="segSign">
-      <label><input type="radio" name="sign" value="1"><span>➕ Ajouter au solde</span></label>
-      <label><input type="radio" name="sign" value="-1" checked><span>➖ Retirer du solde</span></label>
-    </div>
-    <label class="f"><span>Montant pour le mois (€)</span><input name="amount" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0"></label>
-    <div class="hint">Toujours pris en compte dans le reste à vivre, sans pointage. Laisser vide ou 0 pour ne rien prévoir.</div>
+<dialog id="dlgBank">
+  <form id="bankForm" method="dialog">
+    <h2>Solde bancaire</h2>
+    <div class="hint">Le solde que votre banque affiche aujourd'hui, dépenses du quotidien déjà déduites. Négatif si vous êtes à découvert.</div>
+    <label class="f"><span>Solde actuel du compte (€)</span><input name="amount" type="number" step="0.01" required placeholder="ex : 1250,40"></label>
+    <label class="f"><span id="bankStartLbl">Solde au 1er du mois (€), facultatif</span><input name="start" type="number" step="0.01" placeholder="Vide = inconnu"></label>
+    <div class="hint" id="bankStartHint"></div>
     <div class="actions">
-      <button type="button" class="btn" id="adjCancel">Annuler</button>
+      <button type="button" class="btn" id="bankCancel">Annuler</button>
       <button type="submit" class="btn p">Enregistrer</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="dlgLate">
+  <div class="menu">
+    <h2 style="margin:0;font-size:19px">Ces lignes sont-elles déjà passées sur votre compte ?</h2>
+    <div class="hint" id="lateInfo"></div>
+    <div class="rows latelist" id="lateList"></div>
+    <div class="hint">Si votre banque les a déjà prises en compte, pointez-les d'abord : sinon elles seraient déduites deux fois du reste à vivre.</div>
+    <button class="btn p" id="lateOk" type="button">Tout est à jour, enregistrer</button>
+    <button class="btn" id="lateFix" type="button">Pointer d'abord</button>
+  </div>
 </dialog>
 
 <dialog id="dlgMenu">
@@ -422,9 +438,18 @@ function normalize(d){
   }
   if(!cats.length)DEFAULT_CATS.forEach(c=>cats.push({...c}));
   if(!cats.some(c=>c.id==="autre"))cats.push({...DEFAULT_CATS[10]});
-  return {data:{rec,one,chk,ovr,cats},dropped};
+  // solde bancaire réel, un par mois : {amount, start (solde au 1er, ou null), at (date de saisie, ms)}
+  // Absent des anciennes sauvegardes : {} et le mois garde le calcul théorique.
+  const bank={};
+  if(isObj(d.bank))for(const k of Object.keys(d.bank)){
+    const b=d.bank[k];if(!YM.test(k)||!isObj(b))continue;
+    const amount=num(b.amount);if(amount===null)continue;
+    const start=b.start===null||b.start===undefined||b.start===""?null:num(b.start);
+    bank[k]={amount,start,at:typeof b.at==="number"&&isFinite(b.at)&&b.at>0?b.at:0};
+  }
+  return {data:{rec,one,chk,ovr,cats,bank},dropped};
 }
-let S={rec:[],one:[],chk:{},ovr:{},cats:DEFAULT_CATS.map(c=>({...c}))};
+let S={rec:[],one:[],chk:{},ovr:{},cats:DEFAULT_CATS.map(c=>({...c})),bank:{}};
 let loadIssue="";
 {const r=lsGet(KEY);
  if(r){let n=null;try{n=normalize(JSON.parse(r))}catch(e){}
@@ -450,7 +475,7 @@ const save=()=>{
 const $=id=>document.getElementById(id);
 const r2=n=>Math.round(n*100)/100; // arrondi au centime : évite « -0,00 € » dû aux flottants
 const eur=n=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(n);
-const now=new Date();
+let now=new Date();
 let cur=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
 
 const shift=(ym,d)=>{let[y,m]=ym.split("-").map(Number);m+=d;y+=Math.floor((m-1)/12);m=((m-1)%12+12)%12+1;return y+"-"+String(m).padStart(2,"0")};
@@ -473,65 +498,136 @@ function items(ym){
 const checked=(ym,id)=>!!(S.chk[ym]&&S.chk[ym][id]);
 
 // Jours restants dans le mois affiché (aujourd'hui compris) ; 0 si le mois est passé
+const thisYM=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
 function daysLeft(ym){
-  const t=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
-  if(ym<t)return 0;if(ym>t)return daysIn(ym);
+  if(ym<thisYM)return 0;if(ym>thisYM)return daysIn(ym);
   return daysIn(ym)-now.getDate()+1;
 }
 const sgn=n=>(n>0?"+":n<0?"−":"")+eur(Math.abs(n));
 const sumOf=(arr,pred)=>r2(arr.filter(pred).reduce((s,x)=>s+x.amount,0));
-const adjOf=ym=>sumOf(items(ym),x=>x.type==="adj");
+const isIn=x=>x.type==="in",isOut=x=>x.type==="out";
+const bankOf=ym=>(S.bank&&S.bank[ym])||null;
+// Lignes du mois en cours dont la date est passée (aujourd'hui compris) et qui ne sont pas pointées
+const isLate=(ym,x)=>ym===thisYM&&x.type!=="adj"&&x.day<=now.getDate()&&!checked(ym,x.id);
+const lateLines=()=>items(thisYM).filter(x=>isLate(thisYM,x));
+
+// Calcul du mois.
+// Avec solde réel : reste = solde réel + revenus non pointés − charges non pointées ;
+//   dépenses courantes = solde réel − solde prévu (solde au 1er + pointé), si le solde au 1er est connu.
+// Sans solde réel (anciens mois, mois futurs) : reste = revenus − charges ± ancien ajustement saisi.
+function calc(ym){
+  const all=items(ym),lines=all.filter(x=>x.type!=="adj");
+  const done=lines.filter(x=>checked(ym,x.id)),rest=lines.filter(x=>!checked(ym,x.id));
+  const inT=sumOf(lines,isIn),fixT=sumOf(lines,x=>isOut(x)&&x.kind==="rec"),oneT=sumOf(lines,x=>isOut(x)&&x.kind==="one");
+  const outT=r2(fixT+oneT),pIn=sumOf(done,isIn),pOut=sumOf(done,isOut),uIn=sumOf(rest,isIn),uOut=sumOf(rest,isOut);
+  const b=bankOf(ym),legacy=sumOf(all,x=>x.type==="adj");
+  let diff,adjT,theo=null;
+  if(b){
+    diff=r2(b.amount+uIn-uOut);
+    if(b.start!==null){theo=r2(b.start+pIn-pOut);adjT=r2(b.amount-theo)}else adjT=null;
+  }else{adjT=legacy;diff=r2(inT-outT+adjT)}
+  return {lines,done,rest,inT,fixT,oneT,outT,pIn,pOut,uIn,uOut,b,legacy,diff,adjT,theo};
+}
+const dayFmt=t=>new Date(t).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}).replace(/^1 /,"1er ");
+// « aujourd'hui à 8:40 », « hier », « le 3 décembre (il y a 3 jours) »
+function since(t){
+  if(!t)return {txt:"à une date inconnue",days:99};
+  const d0=new Date(t),days=Math.round((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()))/864e5);
+  const hm=d0.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+  return {days,txt:days<=0?"aujourd'hui à "+hm:days===1?"hier à "+hm:"le "+dayFmt(t)+" (il y a "+days+" jours)"};
+}
+const STALE_DAYS=3;
 
 function render(){
+  now=new Date();
   $("monthLabel").textContent=monthName(cur);
-  const all=items(cur);
-  // Ajustement (dépenses courantes) : toujours inclus, jamais pointé
-  const lines=all.filter(x=>x.type!=="adj");
-  const done=lines.filter(x=>checked(cur,x.id)),rest=lines.filter(x=>!checked(cur,x.id));
-  const isIn=x=>x.type==="in",isOut=x=>x.type==="out";
-  const inT=sumOf(lines,isIn),fixT=sumOf(lines,x=>isOut(x)&&x.kind==="rec"),oneT=sumOf(lines,x=>isOut(x)&&x.kind==="one");
-  const outT=r2(fixT+oneT),adjT=adjOf(cur),diff=r2(inT-outT+adjT);
+  const K=calc(cur),{lines,done,rest,inT,fixT,oneT,outT,uIn,uOut,b,diff}=K,adjT=K.adjT||0;
+  const isCur=cur===thisYM,dl=daysLeft(cur);
 
-  // 1. reste à vivre + formule
+  // 1. reste à vivre + montant par jour + formule
   const d=$("diff");d.textContent=(diff>0?"+":"")+eur(diff);d.className="big "+(diff>=0?"pos":"neg");
-  $("sumIn").textContent=eur(inT);$("sumOut").textContent=eur(outT);
-  $("fxAdjLbl").innerHTML=(adjT>0?'<i class="op">+</i>':'<i class="op">−</i>')+"Dépenses courantes";
-  $("fxAdj").textContent=eur(Math.abs(adjT));
-  $("fxLine").textContent=eur(inT)+" − "+eur(outT)+(adjT>0?" + ":" − ")+eur(Math.abs(adjT))+" = "+eur(diff);
+  const pd=$("perDay");pd.hidden=!dl;
+  pd.innerHTML=diff<=0?"Plus rien à dépenser d'ici la fin du mois."
+    :`soit <b>${eur(diff/dl)}</b> par jour ${dl===daysIn(cur)?"pendant les "+dl+" jours du mois":dl>1?"pendant les "+dl+" jours restants":"aujourd'hui (dernier jour)"}`;
+  const box=(lbl,v,op)=>`<div><span>${op?`<i class="op">${op}</i>`:""}${lbl}</span><b>${eur(v)}</b></div>`;
+  const fx=$("fx");
+  if(b){
+    fx.className="fx";fx.innerHTML=box("Solde du compte",b.amount)+box("Revenus à recevoir",uIn,"+")+box("Charges à payer",uOut,"−");
+    $("fxLine").textContent=eur(b.amount)+" + "+eur(uIn)+" − "+eur(uOut)+" = "+eur(diff);
+  }else{
+    fx.className=adjT?"fx":"fx two";
+    fx.innerHTML=box("Revenus",inT)+box("Charges",outT,"−")+(adjT?box("Ancien ajustement",Math.abs(adjT),adjT>0?"+":"−"):"");
+    $("fxLine").textContent=eur(inT)+" − "+eur(outT)+(adjT?(adjT>0?" + ":" − ")+eur(Math.abs(adjT)):"")+" = "+eur(diff);
+  }
+  // solde bancaire : date de mise à jour (un solde ancien donne un faux reste)
+  const bk=$("bank");
+  if(b){
+    const sn=since(b.at),stale=isCur&&sn.days>=STALE_DAYS;
+    bk.className="bk"+(stale?" stale":"");
+    bk.innerHTML=`<p>${stale?"⚠️ ":"🏦 "}Solde saisi <b>${esc(sn.txt)}</b>${stale?". Le reste à vivre est sans doute faux : mettez-le à jour.":isCur?". Mettez-le à jour pour garder un reste à vivre juste.":"."}</p>`
+      +(isCur?`<button class="btn${stale?" p":""}" type="button" data-a="bank">Mettre à jour</button>`:"");
+    bk.hidden=false;
+  }else if(isCur){
+    bk.className="bk";
+    bk.innerHTML=`<p>Calcul théorique : saisissez votre solde bancaire pour un reste à vivre réel.</p><button class="btn p" type="button" data-a="bank">🏦 Saisir mon solde</button>`;
+    bk.hidden=false;
+  }else bk.hidden=true;
 
   // 2. répartition du mois
   const cour=Math.max(0,-adjT),reste=Math.max(0,diff);
-  const segs=[["Charges fixes",fixT,"var(--brand)"],["Ponctuelles",oneT,"#f59e0b"],["Dépenses courantes (estimation)",cour,"",true],["Reste",reste,"var(--in)"]];
+  const courLbl="Dépenses courantes ("+(b?"calculées":"ancien ajustement")+")";
+  const segs=[["Charges fixes",fixT,"var(--brand)"],["Ponctuelles",oneT,"#f59e0b"],[courLbl,cour,"",true],["Reste",reste,"var(--in)"]];
   const tot=segs.reduce((t,x)=>t+x[1],0);
   $("stack").innerHTML=tot?segs.filter(x=>x[1]>0).map(x=>`<i class="${x[3]?"hatch":""}" style="width:${x[1]/tot*100}%;${x[3]?"":"background:"+x[2]}" title="${x[0]}"></i>`).join(""):"";
-  $("legend").innerHTML=segs.map(x=>`<span style="--c:${x[3]?"repeating-linear-gradient(135deg,var(--muted) 0 2px,var(--line) 2px 4px)":x[2]}">${x[0]} <b>${eur(x[1])}</b></span>`).join("");
-  $("over").hidden=diff>=0;$("over").textContent="Dépassement : "+eur(-diff)+" de plus que les revenus";
+  $("legend").innerHTML=segs.filter(x=>!x[3]||x[1]>0).map(x=>`<span style="--c:${x[3]?"repeating-linear-gradient(135deg,var(--muted) 0 2px,var(--line) 2px 4px)":x[2]}">${x[0]} <b>${eur(x[1])}</b></span>`).join("");
+  $("over").hidden=diff>=0;$("over").textContent=(b?"Il manquera ":"Dépassement : ")+eur(-diff)+(b?" d'ici la fin du mois":" de plus que les revenus");
 
   // pointage
-  const cReal=r2(sumOf(done,isIn)-sumOf(done,isOut));
+  const cReal=r2(K.pIn-K.pOut);
   $("progTxt").textContent=done.length+" / "+lines.length;
-  $("tOut").textContent=eur(sumOf(rest,isOut));
+  $("tOut").textContent=eur(uOut);
   $("cDiff").textContent=(cReal>0?"+":"")+eur(cReal);
   renderBanner();
 
-  // 3. carte dépenses courantes
-  const a=$("adjAmt");a.textContent=adjT?sgn(adjT):eur(0);a.className=adjT>0?"pos":adjT<0?"neg":"";
-  const dl=daysLeft(cur);
-  $("adjDay").innerHTML=!adjT?"Aucun montant prévu pour ce mois."
-    :!dl?"Mois terminé."
-    :`≈ <b>${eur(Math.abs(adjT)/dl)}</b> par jour sur ${dl===daysIn(cur)?"les "+dl+" jours du mois":dl>1?"les "+dl+" jours restants":"le dernier jour"}`;
-  const prevA=adjOf(shift(cur,-1)),pb=$("adjPrev");
-  pb.hidden=!!adjT||!prevA;pb.textContent="Reprendre le montant du mois précédent ("+sgn(prevA)+")";
+  // 3. carte dépenses courantes : calculée, jamais saisie
+  let val="—",cls="na",det="";
+  if(b&&K.adjT!==null){
+    val=K.adjT?sgn(K.adjT):eur(0);cls=K.adjT>0?"pos":K.adjT<0?"neg":"";
+    const el=isCur?now.getDate():daysIn(cur);
+    det=`Solde du compte <b>${eur(b.amount)}</b> − solde prévu <b>${eur(K.theo)}</b>`
+      +`<br><span class="hint">Solde prévu = solde au 1er (${eur(b.start)}) + lignes pointées (${sgn(cReal)}).</span>`
+      +(K.adjT<0&&el?`<br>soit ≈ <b>${eur(-K.adjT/el)}</b> par jour ${isCur?"depuis le 1er":"sur le mois"}`:"")
+      +(K.adjT>0?`<br><span class="hint">Positif : plus d'argent que prévu (remboursement, ligne oubliée ou solde au 1er à vérifier).</span>`:"")
+      +(isCur?`<br><button class="linkbtn" type="button" data-a="start">Modifier le solde au 1er</button>`:"");
+  }else if(b){
+    det=`Indiquez le solde de votre compte au 1er ${esc(monthName(cur))} pour mesurer ce qui est parti en dépenses courantes.`
+      +(isCur?`<br><button class="linkbtn" type="button" data-a="start">Indiquer le solde au 1er</button>`:"");
+  }else if(K.legacy){
+    val=sgn(K.legacy);cls=K.legacy>0?"pos":"neg";
+    det=`Ancien ajustement saisi à la main, compté dans le reste à vivre tant qu'aucun solde bancaire n'est saisi pour ce mois.`;
+  }else{
+    det=isCur?"Calculées dès que vous saisissez votre solde bancaire."
+      :cur<thisYM?"Aucun solde bancaire saisi pour ce mois.":"Seront calculées à partir du solde bancaire saisi pendant le mois.";
+  }
+  $("adjCard").innerHTML=`<div class="adjh"><div><h3>Dépenses courantes</h3><p class="hint">Courses, essence… ce que l'appli ne prévoit pas. Déduites de votre solde réel, rien à saisir.</p></div>`
+    +`<span class="pill">Calculé automatiquement</span></div>`
+    +`<div class="adjv"><b class="${cls}">${val}</b></div><div class="adjd">${det}</div>`;
+
+  // solde en attente (après « Pointer d'abord »)
+  const pb=$("bankPend");pb.hidden=!(pendingBank&&isCur);
+  if(!pb.hidden)pb.innerHTML=`<p>Solde de <b>${eur(pendingBank.amount)}</b> à enregistrer. Pointez les lignes déjà passées sur le compte (repérées par « date passée »), puis enregistrez-le.</p>`
+    +`<button class="p" data-a="save">Enregistrer le solde</button><button data-a="drop">Annuler</button>`;
 
   // 4. listes
   const row=x=>{
-    const c=checked(cur,x.id),cat=getCat(x.cat),plus=x.type==="in";
-    return `<div class="ln ${c?"done":""}" data-id="${esc(x.id)}" data-kind="${esc(x.kind)}">
+    const c=checked(cur,x.id),cat=getCat(x.cat),plus=x.type==="in",late=isLate(cur,x);
+    return `<div class="ln ${c?"done":""} ${late?"late":""}" data-id="${esc(x.id)}" data-kind="${esc(x.kind)}">
       <input type="checkbox" class="chk" ${c?"checked":""} aria-label="Pointer ${esc(x.name)}">
       <div class="info"><span class="nm">${esc(cat.icon)} ${esc(x.name)}</span>
-        <span class="sub">le ${x.day}${x.ovr?` · modifié (habituel ${eur(x.base)})`:""}</span></div>
+        <span class="sub">le ${x.day}${late?" · <em>date passée</em>":""}${x.ovr?` · modifié (habituel ${eur(x.base)})`:""}</span></div>
       <b class="amt ${plus?"pos":""}">${plus?"+":""}${eur(x.amount)}</b>
     </div>`};
+  rowHtml=row;
   const grp=(title,arr)=>{
     if(!arr.length)return "";
     const n=arr.filter(x=>checked(cur,x.id)).length,inG=arr[0].type==="in";
@@ -539,6 +635,7 @@ function render(){
   const html=grp("Charges fixes",lines.filter(x=>isOut(x)&&x.kind==="rec"))+grp("Ponctuelles",lines.filter(x=>isOut(x)&&x.kind==="one"))+grp("Revenus",lines.filter(isIn));
   $("lists").innerHTML=html||`<div class="empty">Aucune ligne ce mois-ci.<br>Touchez <b>Ajouter une ligne</b> en bas de l'écran.</div>`;
 }
+let rowHtml=null;
 // échappe tout texte inséré dans du HTML (contenu ou attribut)
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -556,37 +653,60 @@ $("lists").onclick=e=>{
   openForm(id,row.dataset.kind);
 };
 
-// ---------- dépenses courantes (un seul ajustement par mois) ----------
-const adlg=$("dlgAdj"),af=$("adjForm");
-function openAdj(){
-  const v=adjOf(cur);
-  af.reset();af.sign.value=v>0?"1":"-1";af.amount.value=v?Math.abs(v):"";
-  $("adjFormHint").textContent="Pour "+monthName(cur)+" : courses, essence et autres dépenses que le logiciel ne prévoit pas.";
-  adlg.showModal();
+// ---------- solde bancaire réel (mois en cours uniquement) ----------
+let pendingBank=null;
+const bdlg=$("dlgBank"),bf=$("bankForm");
+function openBank(focusStart){
+  if(cur!==thisYM){cur=thisYM;render()}
+  const b=bankOf(thisYM);bf.reset();
+  bf.amount.value=pendingBank?pendingBank.amount:b?b.amount:"";
+  $("bankStartLbl").textContent="Solde au 1er "+monthName(thisYM)+" (€), facultatif";
+  let hint="Sert seulement à calculer vos dépenses courantes. Vide si vous ne le connaissez pas.";
+  if(b&&b.start!==null)bf.start.value=b.start;
+  else{const pv=bankOf(shift(thisYM,-1));
+    if(pv){const est=calc(shift(thisYM,-1)).diff;bf.start.value=est;hint="Proposé : reste à vivre de fin "+monthName(shift(thisYM,-1))+" (estimation). Corrigez-le avec le solde réel du 1er si vous l'avez."}}
+  $("bankStartHint").textContent=hint;
+  bdlg.showModal();(focusStart?bf.start:bf.amount).focus();
 }
-// Fixe le total des ajustements du mois. Les anciennes données pouvaient en avoir plusieurs :
-// ils sont regroupés sur une seule ligne (la première), les autres sont supprimés.
-function setAdj(ym,total){
-  const recA=sumOf(items(ym).filter(x=>x.kind==="rec"),x=>x.type==="adj"); // cas importé, normalement 0
-  const mine=S.one.filter(o=>o.type==="adj"&&o.date&&o.date.slice(0,7)===ym);
-  const keep=mine[0],val=r2(total-recA);
-  const drop=new Set(mine.slice(val?1:0).map(o=>o.id));
-  S.one=S.one.filter(o=>!drop.has(o.id));
-  for(const m in S.chk)for(const id of drop)delete S.chk[m][id];
-  if(keep&&val){keep.amount=val;delete keep.ex}
-  else if(!keep&&val)S.one.push({id:uid(),type:"adj",name:"Dépenses courantes",amount:val,cat:"autre",date:ym+"-01"});
-  if(keep&&S.chk[ym])delete S.chk[ym][keep.id]; // jamais pointé
-}
-af.onsubmit=e=>{
+$("bankCancel").onclick=()=>bdlg.close();
+bf.onsubmit=e=>{
   e.preventDefault();
-  const v=Math.abs(r2(parseFloat(af.amount.value)||0))*(af.sign.value==="1"?1:-1);
-  setAdj(cur,v);const ok=save();adlg.close();render();if(ok)toast("Enregistré ✓");
+  const amount=num(bf.amount.value);if(amount===null){bf.amount.reportValidity();return}
+  const start=bf.start.value===""?null:num(bf.start.value),b=bankOf(thisYM);
+  bdlg.close();
+  // seul le solde au 1er change : la date du solde reste celle de sa saisie, pas de vérification
+  if(b&&amount===b.amount&&start!==b.start){b.start=start;const ok=save();render();if(ok)toast("Enregistré ✓");return}
+  requestBank({amount,start});
 };
-$("adjCancel").onclick=()=>adlg.close();
-$("adjEdit").onclick=openAdj;
-$("adjAmt").onclick=openAdj;
-$("adjAmt").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openAdj()}};
-$("adjPrev").onclick=()=>{setAdj(cur,adjOf(shift(cur,-1)));const ok=save();render();if(ok)toast("Montant repris ✓")};
+// Avant d'enregistrer un nouveau solde : vérifier les lignes passées non pointées
+function requestBank(v){
+  const late=lateLines();
+  if(!late.length)return commitBank(v);
+  pendingBank=v;keepPending=false;
+  $("lateInfo").textContent=late.length+(late.length>1?" lignes ont leur date passée et ne sont pas pointées.":" ligne a sa date passée et n'est pas pointée.")
+    +(late.length>1?" « Tout est à jour » : elles ne sont pas encore passées sur le compte.":" « Tout est à jour » : elle n'est pas encore passée sur le compte.");
+  $("lateList").innerHTML=late.map(x=>rowHtml?rowHtml(x):"").join("").replace(/<input[^>]*>/g,"");
+  $("dlgLate").showModal();
+}
+let keepPending=false;
+function commitBank(v){
+  S.bank=S.bank||{};S.bank[thisYM]={amount:r2(v.amount),start:v.start===null?null:r2(v.start),at:Date.now()};
+  pendingBank=null;const ok=save();cur=thisYM;render();if(ok)toast("Solde enregistré ✓");
+}
+$("lateOk").onclick=()=>{const v=pendingBank;keepPending=true;$("dlgLate").close();commitBank(v)};
+$("lateFix").onclick=()=>{
+  keepPending=true;$("dlgLate").close();cur=thisYM;render();
+  const r=document.querySelector(".ln.late")||$("lists");
+  setTimeout(()=>r.scrollIntoView({behavior:"smooth",block:"center"}),50);
+};
+$("dlgLate").addEventListener("close",()=>{if(!keepPending){pendingBank=null;render()}});
+$("bank").onclick=e=>{if(e.target.closest("[data-a=bank]"))openBank()};
+$("adjCard").onclick=e=>{if(e.target.closest("[data-a=start]"))openBank(true)};
+$("bankPend").onclick=e=>{
+  const a=e.target.closest("button")?.dataset.a;
+  if(a==="save")requestBank(pendingBank);
+  else if(a==="drop"){pendingBank=null;render()}
+};
 
 const dlg=$("dlg"),f=$("form");
 let editing=null;
@@ -809,7 +929,7 @@ function askImport(text){
     const n=normalize(JSON.parse(text));
     if(!n||(!n.data.rec.length&&!n.data.one.length&&n.dropped))throw 0;
     const d=n.data;pending=d;
-    $("impInfo").textContent=d.rec.length+" ligne(s) fixe(s), "+d.one.length+" ponctuelle(s), "+d.cats.length+" catégorie(s)"
+    $("impInfo").textContent=d.rec.length+" ligne(s) fixe(s), "+d.one.length+" ponctuelle(s), "+d.cats.length+" catégorie(s)"+(Object.keys(d.bank).length?", "+Object.keys(d.bank).length+" solde(s) bancaire(s)":"")
       +(n.dropped?" ("+n.dropped+" ligne(s) illisible(s) ignorée(s))":"")
       +". Vos données actuelles seront remplacées ; une copie est gardée sur cet appareil pour pouvoir annuler l'import.";
     $("dlgImp").showModal();
