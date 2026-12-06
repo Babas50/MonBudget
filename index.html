@@ -175,6 +175,27 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 .fxl{font-size:12px;color:var(--muted);margin-top:6px}
 .rep{margin-top:16px}
 .rep .stack{height:16px;margin-bottom:8px}
+.repbtn{display:block;width:100%;margin:0;padding:12px;border:1px solid var(--line);border-radius:16px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .15s,background .15s}
+.repbtn:hover{border-color:var(--muted)}
+.repbtn:active{background:var(--bg)}
+.repbtn:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.repbtn .stack,.repbtn .legend{pointer-events:none}
+.rephint{display:block;margin-top:8px;text-align:right;font-size:13px;font-weight:600;color:var(--brand)}
+:root[data-theme="dark"] .rephint{color:#a5b4fc}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rephint{color:#a5b4fc}}
+.chsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.chsum.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.chsum div{background:var(--bg);border-radius:12px;padding:8px 10px;min-width:0}
+.chsum span{display:block;font-size:12px;line-height:1.25;color:var(--muted);font-weight:600}
+.chsum b{display:block;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:2px}
+@media (max-width:400px){
+  .chsum,.chsum.two{grid-template-columns:minmax(0,1fr);gap:4px}
+  .chsum div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:7px 10px}
+  .chsum span{font-size:13px}
+  .chsum b{margin-top:0}
+}
+#dlgChart .menu{grid-template-columns:minmax(0,1fr)}
+.chclose{display:block;width:100%;margin-top:14px;color:var(--ink)}
 .hatch{background:repeating-linear-gradient(135deg,var(--muted) 0 3px,var(--line) 3px 7px)}
 .legend b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
 .over{margin-top:6px;font-size:13px;color:var(--out);font-weight:600}
@@ -257,11 +278,13 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
       <div class="fxl" id="fxLine"></div>
       <div class="bk" id="bank" hidden></div>
       <div class="rep">
-        <div class="stack" id="stack"></div>
-        <div class="legend" id="legend"></div>
+        <button class="repbtn" id="btnChart" type="button" aria-label="Répartition du mois : ouvrir le détail par catégorie">
+          <span class="stack" id="stack"></span>
+          <span class="legend" id="legend"></span>
+          <span class="rephint" aria-hidden="true">Touche la barre pour le détail ›</span>
+        </button>
         <div class="over" id="over" hidden></div>
         <div class="qd" id="daily" hidden></div>
-        <button class="linkbtn" id="btnChart" type="button">Détail par catégorie ›</button>
       </div>
       <div class="ptg"><span>Pointé : <b id="progTxt">0 / 0</b></span><span>Reste à payer : <b id="tOut">0 €</b></span><span>Solde pointé : <b id="cDiff">0 €</b></span></div>
     </div>
@@ -395,6 +418,7 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
     </div>
     <div class="seg" id="chKind"><button data-k="out" class="on">💸 Charges</button><button data-k="in">💰 Revenus</button></div>
     <div id="chBody"></div>
+    <button class="btn chclose" id="chClose2" type="button">Fermer</button>
   </div>
 </dialog>
 
@@ -582,21 +606,14 @@ function render(){
   $("stack").innerHTML=tot?segs.filter(x=>x[1]>0).map(x=>`<i class="${x[3]?"hatch":""}" style="width:${x[1]/tot*100}%;${x[3]?"":"background:"+x[2]}" title="${x[0]}"></i>`).join(""):"";
   $("legend").innerHTML=segs.filter(x=>!x[3]||x[1]>0).map(x=>`<span style="--c:${x[3]?"repeating-linear-gradient(135deg,var(--muted) 0 2px,var(--line) 2px 4px)":x[2]}">${x[0]} <b>${eur(x[1])}</b></span>`).join("");
   $("over").hidden=diff>=0;$("over").textContent=(b?"Il manquera ":"Dépassement : ")+eur(-diff)+(b?" d'ici la fin du mois":" de plus que les revenus");
-  const qd=$("daily"),startBtn=isCur?` <button class="linkbtn" type="button" data-a="start">${b&&b.start!==null?"Modifier":"Indiquer"} le solde au 1er</button>`:"";
+  // le détail du quotidien (case, ligne de calcul) est dans la fenêtre de la barre ; ici, seulement les messages utiles
+  const qd=$("daily");
   let q="";
-  if(dq>0){
-    const el=isCur?now.getDate():daysIn(cur);
-    q=qToggle(dq)+(b
-      ?`<p>Solde au 1er ${eur(b.start)} ${K.pIn-K.pOut<0?"−":"+"} pointé ${eur(Math.abs(r2(K.pIn-K.pOut)))} − solde du compte ${eur(b.amount)}${el?`, soit ≈ <b>${eur(dq/el)}</b> par jour ${isCur?"depuis le 1er":"sur le mois"}`:""}.${startBtn}</p>`
-      :`<p>Ancien ajustement saisi à la main, déjà compté dans le reste à vivre (aucun solde bancaire ce mois).</p>`);
-  }else if(b&&dq===null){
-    q=`<p>Quotidien dépensé non affiché : solde au 1er ${esc(monthName(cur))} inconnu.${startBtn}</p>`;
+  if(b&&dq===null){
+    q=isCur?`<p>Quotidien non affiché. Renseigne le solde au 1er dans « Mettre à jour ».</p>`
+      :`<p>Quotidien non affiché : solde au 1er ${esc(monthName(cur))} inconnu.</p>`;
   }else if(b&&dq<0){
-    q=`<p class="bad">⚠️ Incohérence à vérifier : le compte a <b>${eur(-dq)}</b> de plus que prévu (solde au 1er + lignes pointées). Vérifiez le pointage ou le solde.${startBtn}</p>`;
-  }else if(b){
-    q=`<p>Quotidien dépensé : <b>${eur(0)}</b> depuis le 1er.${startBtn}</p>`;
-  }else if(K.legacy>0){
-    q=`<p>Ancien ajustement <b>${sgn(K.legacy)}</b> saisi à la main, compté dans le reste à vivre (aucun solde bancaire ce mois).</p>`;
+    q=`<p class="bad">⚠️ Incohérence à vérifier : le compte a <b>${eur(-dq)}</b> de plus que prévu (solde au 1er + lignes pointées). Vérifiez le pointage ou le solde.</p>`;
   }
   qd.innerHTML=q;qd.hidden=!q;
 
@@ -699,8 +716,6 @@ $("lateFix").onclick=()=>{
 };
 $("dlgLate").addEventListener("close",()=>{if(!keepPending){pendingBank=null;render()}});
 $("bank").onclick=e=>{if(e.target.closest("[data-a=bank]"))openBank()};
-$("daily").onclick=e=>{if(e.target.closest("[data-a=start]"))openBank(true)};
-$("daily").onchange=e=>{if(e.target.dataset.a==="q")setShowDaily(e.target.checked)};
 $("bankPend").onclick=e=>{
   const a=e.target.closest("button")?.dataset.a;
   if(a==="save")requestBank(pendingBank);
@@ -829,7 +844,7 @@ let chKind="out";
 const cdg=$("dlgChart");
 const open2=()=>{drawChart();cdg.showModal()};
 $("btnChart").onclick=open2;
-$("chClose").onclick=()=>cdg.close();
+$("chClose").onclick=$("chClose2").onclick=()=>cdg.close();
 $("chBody").onchange=e=>{if(e.target.dataset.a==="q")setShowDaily(e.target.checked)};
 $("chKind").onclick=e=>{const b=e.target.closest("button");if(b){chKind=b.dataset.k;drawChart()}};
 const P=(a,r)=>[(110+r*Math.sin(a)).toFixed(2),(110-r*Math.cos(a)).toFixed(2)];
@@ -840,6 +855,31 @@ function slice(a0,a1,R,r){
   const [x2,y2]=P(a1,r),[x3,y3]=P(a0,r);
   return `M${x0} ${y0}A${R} ${R} 0 ${L} 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 ${L} 0 ${x3} ${y3}Z`;
 }
+// En-tête des charges : montants Fixes / Ponctuelles / Quotidien dépensé, case d'affichage, ligne de calcul
+function chartHead(dq){
+  const K=calc(cur),b=K.b,isCur=cur===thisYM;
+  const box=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
+  const qLbl=b?"Quotidien dépensé":"Quotidien (ancien ajustement)";
+  const qBox=b||dq>0?box(qLbl,dq>0?eur(dq):dq===null?"—":eur(0)):"";
+  const sum=`<div class="chsum${qBox?"":" two"}">${box("Fixes",eur(K.fixT))}${box("Ponctuelles",eur(K.oneT))}${qBox}</div>`;
+  let q="";
+  if(dq>0){
+    const el=isCur?now.getDate():daysIn(cur);
+    q=qToggle(dq)+(b
+      ?`<p>Solde au 1er ${eur(b.start)} ${K.pIn-K.pOut<0?"−":"+"} pointé ${eur(Math.abs(r2(K.pIn-K.pOut)))} − solde du compte ${eur(b.amount)}${el?`, soit ≈ <b>${eur(dq/el)}</b> par jour ${isCur?"depuis le 1er":"sur le mois"}`:""}.</p>`
+      :`<p>Ancien ajustement saisi à la main, déjà compté dans le reste à vivre (aucun solde bancaire ce mois).</p>`);
+  }else if(b&&dq===null){
+    q=isCur?`<p>Quotidien non affiché. Renseigne le solde au 1er dans « Mettre à jour ».</p>`
+      :`<p>Quotidien non affiché : solde au 1er ${esc(monthName(cur))} inconnu.</p>`;
+  }else if(b&&dq<0){
+    q=`<p class="bad">⚠️ Incohérence à vérifier : le compte a <b>${eur(-dq)}</b> de plus que prévu (solde au 1er + lignes pointées). Vérifiez le pointage ou le solde.</p>`;
+  }else if(b){
+    q=`<p>Quotidien dépensé : <b>${eur(0)}</b> depuis le 1er.</p>`;
+  }else if(K.legacy>0){
+    q=`<p>Ancien ajustement <b>${sgn(K.legacy)}</b> saisi à la main, compté dans le reste à vivre (aucun solde bancaire ce mois).</p>`;
+  }
+  return sum+(q?`<div class="qd">${q}</div>`:"");
+}
 function drawChart(){
   [...$("chKind").children].forEach(b=>b.classList.toggle("on",b.dataset.k===chKind));
   const by={};items(cur).filter(x=>x.type===chKind).forEach(x=>{const k=getCat(x.cat).id;by[k]=r2((by[k]||0)+x.amount)});
@@ -849,7 +889,7 @@ function drawChart(){
   if(dq>0&&showDaily)rows.push({c:{name:bankOf(cur)?"Quotidien dépensé":"Quotidien (ancien ajustement)",icon:"🛒",color:"url(#hq)"},v:dq,q:1});
   const tot=r2(rows.reduce((t,r)=>t+r.v,0)),max=rows.length?rows[0].v:0;
   $("chTitle").textContent=(chKind==="out"?"Charges":"Revenus")+" · "+monthName(cur);
-  const tg=dq>0?`<div class="qd">${qToggle(dq)}</div>`:"";
+  const tg=chKind==="out"?chartHead(dq):"";
   if(!tot){$("chBody").innerHTML=tg+'<div class="empty">Rien à afficher pour ce mois.</div>';return}
   const pct=v=>Math.round(v/tot*100)+" %";
   const legend=rows.map(r=>`<div class="lg"><span class="dot${r.q?" hatch":""}" ${r.q?"":`style="background:${esc(r.c.color)}"`}></span><span class="n">${esc(r.c.icon)} ${esc(r.c.name)}</span><span class="p">${pct(r.v)}</span><b>${eur(r.v)}</b></div>`).join("")+`<div class="lg" style="border:0"><span class="n"><b>Total</b></span><b>${eur(tot)}</b></div>`;
