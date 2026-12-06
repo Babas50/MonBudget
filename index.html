@@ -165,7 +165,56 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 .warn p{margin:0;flex:1 1 220px}
 .warn button{border:0;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;background:var(--line)}
 .warn button.p{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
-@media (min-width:700px){.cards{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}.cards .span{grid-column:1/-1}}
+/* ---- interface B2 ---- */
+.hero .big{margin:0 0 4px;font-size:44px;line-height:1.1}
+.fx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.fx div{background:var(--bg);border-radius:12px;padding:8px 10px;min-width:0}
+.fx span{display:block;font-size:12px;line-height:1.25;color:var(--muted);font-weight:600}
+.fx b{display:block;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:2px}
+.fx .op{color:var(--muted);font-weight:800;margin-right:2px}
+.fxl{font-size:12px;color:var(--muted);margin-top:6px}
+.rep{margin-top:16px}
+.rep .stack{height:16px;margin-bottom:8px}
+.hatch{background:repeating-linear-gradient(135deg,var(--muted) 0 3px,var(--line) 3px 7px)}
+.legend b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
+.over{margin-top:6px;font-size:13px;color:var(--out);font-weight:600}
+.linkbtn{border:0;background:none;padding:6px 0;color:var(--brand);font-weight:600;font-size:13px;cursor:pointer}
+.ptg{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.ptg b{color:var(--ink);font-variant-numeric:tabular-nums}
+.adjh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:6px 10px}
+.adjh>div{flex:1 1 200px}
+.adjh h3{margin:0 0 2px;font-size:16px;color:var(--ink);text-transform:none;letter-spacing:0}
+.adjh p{margin:0}
+.pill{flex:none;background:var(--in-bg);color:var(--in);border-radius:99px;padding:3px 9px;font-size:11px;font-weight:700;white-space:nowrap}
+.adjv{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.adjv b{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;cursor:pointer}
+.adjv .btn{flex:none;padding:10px 16px}
+.adjd{margin-top:4px;font-size:14px;color:var(--muted)}
+.adjd b{color:var(--ink);font-variant-numeric:tabular-nums}
+.grp{margin-top:18px}
+.gh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 4px 6px}
+.gh h3{margin:0;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.gh span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rows{background:var(--card);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.ln{display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:54px;border-top:1px solid var(--line)}
+.ln:first-child{border-top:0}
+.ln .info{display:flex;flex-direction:column}
+.ln .nm{font-weight:600}
+.ln .sub{font-size:12px;color:var(--muted)}
+.ln .amt{text-align:right;min-width:92px;font-size:16px}
+.ln.done .info,.ln.done .amt{opacity:.45}
+.ln.done .nm{text-decoration:line-through}
+.addbar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(env(safe-area-inset-bottom) + 10px);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+.addbar button{display:block;width:100%;max-width:728px;margin:0 auto;border:0;border-radius:16px;padding:15px;font-weight:700;font-size:16px;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:0 6px 18px rgba(79,70,229,.35);cursor:pointer}
+.addbar button:active{transform:scale(.98)}
+.toast{bottom:calc(env(safe-area-inset-bottom) + 90px)}
+@media (max-width:460px){
+  .hero .big{font-size:40px}
+  .fx div{padding:7px 8px}
+  .fx b{font-size:14px}
+  .ln{padding:10px 12px;gap:10px}
+  .ln .amt{min-width:84px;font-size:15px}
+}
 </style>
 </head>
 <body>
@@ -186,46 +235,38 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 
 <main class="wrap">
   <section class="cards">
-    <div class="balance">
-      <small id="diffLbl">Reste à vivre du mois (revenus − charges)</small>
+    <div class="balance hero">
+      <small>Reste à vivre</small>
       <div class="big" id="diff">0 €</div>
-      <div class="row2">
-        <div class="mini in"><span>Revenus</span><b id="sumIn">0 €</b></div>
-        <div class="mini out"><span>Charges</span><b id="sumOut">0 €</b></div>
+      <div class="fx" aria-label="Calcul du reste à vivre">
+        <div><span>Revenus</span><b id="sumIn">0 €</b></div>
+        <div><span><i class="op">−</i>Charges</span><b id="sumOut">0 €</b></div>
+        <div><span id="fxAdjLbl"><i class="op">−</i>Dépenses courantes</span><b id="fxAdj">0 €</b></div>
       </div>
+      <div class="fxl" id="fxLine"></div>
+      <div class="rep">
+        <div class="stack" id="stack"></div>
+        <div class="legend" id="legend"></div>
+        <div class="over" id="over" hidden></div>
+        <button class="linkbtn" id="btnChart" type="button">Détail par catégorie ›</button>
+      </div>
+      <div class="ptg"><span>Pointé : <b id="progTxt">0 / 0</b></span><span>Reste à payer : <b id="tOut">0 €</b></span><span>Solde pointé : <b id="cDiff">0 €</b></span></div>
     </div>
-    <div class="panel">
-      <h3>Pointage</h3>
-      <div class="real in" id="realBox"><small>Solde réel pointé</small><div class="rbig" id="cDiff">0 €</div><div class="rsub">revenus reçus − charges payées</div></div>
-      <div class="todo">
-        <div><small>Charges à venir</small><div class="tbig" id="tOut">0 €</div><div class="rsub" id="tOutN"></div></div>
-        <div class="tr"><small>Revenus à venir</small><b id="tIn">0 €</b></div>
+    <div class="panel" id="adjCard">
+      <div class="adjh">
+        <div><h3>Dépenses courantes (ajustement)</h3><p class="hint">Pour ce que le logiciel ne prévoit pas : courses, essence…</p></div>
+        <span class="pill">Inclus automatiquement</span>
       </div>
-      <div class="bar"><i id="progBar" style="width:0"></i></div>
-      <div class="prog"><span id="progTxt">0 / 0 pointés</span><span id="realTxt"></span></div>
-      <div style="margin-top:14px" class="row2">
-        <div class="mini in"><span>Revenus reçus</span><b id="cIn">0 €</b></div>
-        <div class="mini out"><span>Charges payées</span><b id="cOut">0 €</b></div>
-      </div>
-    </div>
-    <div class="panel span clickable" id="repPanel" role="button" tabindex="0">
-      <h3><span>Répartition des charges</span><em>Graphique ›</em></h3>
-      <div class="stack" id="stack"></div>
-      <div class="legend" id="legend"></div>
+      <div class="adjv"><b id="adjAmt" role="button" tabindex="0">0 €</b><button class="btn" id="adjEdit" type="button">Modifier</button></div>
+      <div class="adjd" id="adjDay"></div>
+      <button class="linkbtn" id="adjPrev" type="button" hidden></button>
     </div>
   </section>
   <div class="warn" id="warn" hidden></div>
-
-  <div class="tabs" id="tabs">
-    <button data-f="all" class="on">Tout</button>
-    <button data-f="in">Revenus</button>
-    <button data-f="out">Charges</button>
-    <button data-f="todo">À pointer</button>
-  </div>
-  <div class="list" id="list"></div>
+  <div id="lists"></div>
 </main>
 
-<button class="fab" id="fab" aria-label="Ajouter">+</button>
+<div class="addbar"><button id="fab" type="button">＋ Ajouter une ligne</button></div>
 <div class="toast" id="toast"></div>
 
 <dialog id="dlg">
@@ -234,15 +275,10 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
     <div class="seg" id="segType">
       <label><input type="radio" name="type" value="out" checked><span>💸 Charge</span></label>
       <label><input type="radio" name="type" value="in"><span>💰 Revenu</span></label>
-      <label><input type="radio" name="type" value="adj"><span>⚖️ Ajust.</span></label>
     </div>
     <div class="seg" id="segKind">
       <label><input type="radio" name="kind" value="rec" checked><span>🔁 Fixe (chaque mois)</span></label>
       <label><input type="radio" name="kind" value="one"><span>📌 Ponctuel</span></label>
-    </div>
-    <div class="seg" id="segSign" hidden>
-      <label><input type="radio" name="sign" value="1" checked><span>➕ Ajouter au solde</span></label>
-      <label><input type="radio" name="sign" value="-1"><span>➖ Retirer du solde</span></label>
     </div>
     <label class="f"><span>Libellé</span><input name="name" required maxlength="60" placeholder="ex : Loyer, Salaire…"></label>
     <div class="g2">
@@ -265,11 +301,27 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
     </div>
     <div id="oneFields" hidden>
       <label class="f"><span>Date</span><input name="date" type="date"></label>
-      <div class="hint" id="adjHint" style="margin-top:6px" hidden>Ajuste le solde (+ ou −) sans compter comme revenu ni comme charge courante. Absent du graphique.</div>
     </div>
     <div class="actions">
       <button type="button" class="btn d" id="btnDel" hidden>🗑</button>
       <button type="button" class="btn" id="btnCancel">Annuler</button>
+      <button type="submit" class="btn p">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgAdj">
+  <form id="adjForm" method="dialog">
+    <h2>Dépenses courantes</h2>
+    <div class="hint" id="adjFormHint"></div>
+    <div class="seg" id="segSign">
+      <label><input type="radio" name="sign" value="1"><span>➕ Ajouter au solde</span></label>
+      <label><input type="radio" name="sign" value="-1" checked><span>➖ Retirer du solde</span></label>
+    </div>
+    <label class="f"><span>Montant pour le mois (€)</span><input name="amount" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0"></label>
+    <div class="hint">Toujours pris en compte dans le reste à vivre, sans pointage. Laisser vide ou 0 pour ne rien prévoir.</div>
+    <div class="actions">
+      <button type="button" class="btn" id="adjCancel">Annuler</button>
       <button type="submit" class="btn p">Enregistrer</button>
     </div>
   </form>
@@ -400,7 +452,6 @@ const r2=n=>Math.round(n*100)/100; // arrondi au centime : évite « -0,00 € �
 const eur=n=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(n);
 const now=new Date();
 let cur=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
-let filter="all";
 
 const shift=(ym,d)=>{let[y,m]=ym.split("-").map(Number);m+=d;y+=Math.floor((m-1)/12);m=((m-1)%12+12)%12+1;return y+"-"+String(m).padStart(2,"0")};
 const monthName=ym=>{const[y,m]=ym.split("-").map(Number);return new Date(y,m-1,1).toLocaleDateString("fr-FR",{month:"long",year:"numeric"})};
@@ -421,46 +472,72 @@ function items(ym){
 }
 const checked=(ym,id)=>!!(S.chk[ym]&&S.chk[ym][id]);
 
+// Jours restants dans le mois affiché (aujourd'hui compris) ; 0 si le mois est passé
+function daysLeft(ym){
+  const t=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+  if(ym<t)return 0;if(ym>t)return daysIn(ym);
+  return daysIn(ym)-now.getDate()+1;
+}
+const sgn=n=>(n>0?"+":n<0?"−":"")+eur(Math.abs(n));
+const sumOf=(arr,pred)=>r2(arr.filter(pred).reduce((s,x)=>s+x.amount,0));
+const adjOf=ym=>sumOf(items(ym),x=>x.type==="adj");
+
 function render(){
   $("monthLabel").textContent=monthName(cur);
   const all=items(cur);
-  const sum=(arr,t)=>r2(arr.filter(x=>x.type===t).reduce((s,x)=>s+x.amount,0));
-  const done=all.filter(x=>checked(cur,x.id));
-  const inT=sum(all,"in"),outT=sum(all,"out"),adjT=sum(all,"adj"),diff=r2(inT-outT+adjT);
-  $("sumIn").textContent=eur(inT);$("sumOut").textContent=eur(outT);
+  // Ajustement (dépenses courantes) : toujours inclus, jamais pointé
+  const lines=all.filter(x=>x.type!=="adj");
+  const done=lines.filter(x=>checked(cur,x.id)),rest=lines.filter(x=>!checked(cur,x.id));
+  const isIn=x=>x.type==="in",isOut=x=>x.type==="out";
+  const inT=sumOf(lines,isIn),fixT=sumOf(lines,x=>isOut(x)&&x.kind==="rec"),oneT=sumOf(lines,x=>isOut(x)&&x.kind==="one");
+  const outT=r2(fixT+oneT),adjT=adjOf(cur),diff=r2(inT-outT+adjT);
+
+  // 1. reste à vivre + formule
   const d=$("diff");d.textContent=(diff>0?"+":"")+eur(diff);d.className="big "+(diff>=0?"pos":"neg");
-  const cIn=sum(done,"in"),cOut=sum(done,"out"),cReal=r2(cIn-cOut+sum(done,"adj"));
-  $("cIn").textContent=eur(cIn);$("cOut").textContent=eur(cOut);
-  const cd=$("cDiff");cd.textContent=(cReal>0?"+":"")+eur(cReal);
-  $("realBox").className="real "+(cReal>=0?"in":"out");
-  const rest=all.filter(x=>!checked(cur,x.id)),nOut=rest.filter(x=>x.type==="out").length;
-  $("tOut").textContent=eur(sum(rest,"out"));$("tIn").textContent=eur(sum(rest,"in"));
-  $("diffLbl").textContent=all.some(x=>x.type==="adj")?"Reste à vivre du mois (revenus − charges ± ajustement)":"Reste à vivre du mois (revenus − charges)";
-  $("tOutN").textContent=nOut?nOut+" charge"+(nOut>1?"s":"")+" restante"+(nOut>1?"s":""):(all.some(x=>x.type==="out")?"Toutes les charges sont pointées ✓":"Aucune charge ce mois-ci");
-  $("progBar").style.width=(all.length?done.length/all.length*100:0)+"%";
-  $("progTxt").textContent=done.length+" / "+all.length+" pointés";
-  $("realTxt").textContent=all.length&&done.length===all.length?"🎉 Tout est pointé":"";
+  $("sumIn").textContent=eur(inT);$("sumOut").textContent=eur(outT);
+  $("fxAdjLbl").innerHTML=(adjT>0?'<i class="op">+</i>':'<i class="op">−</i>')+"Dépenses courantes";
+  $("fxAdj").textContent=eur(Math.abs(adjT));
+  $("fxLine").textContent=eur(inT)+" − "+eur(outT)+(adjT>0?" + ":" − ")+eur(Math.abs(adjT))+" = "+eur(diff);
+
+  // 2. répartition du mois
+  const cour=Math.max(0,-adjT),reste=Math.max(0,diff);
+  const segs=[["Charges fixes",fixT,"var(--brand)"],["Ponctuelles",oneT,"#f59e0b"],["Dépenses courantes (estimation)",cour,"",true],["Reste",reste,"var(--in)"]];
+  const tot=segs.reduce((t,x)=>t+x[1],0);
+  $("stack").innerHTML=tot?segs.filter(x=>x[1]>0).map(x=>`<i class="${x[3]?"hatch":""}" style="width:${x[1]/tot*100}%;${x[3]?"":"background:"+x[2]}" title="${x[0]}"></i>`).join(""):"";
+  $("legend").innerHTML=segs.map(x=>`<span style="--c:${x[3]?"repeating-linear-gradient(135deg,var(--muted) 0 2px,var(--line) 2px 4px)":x[2]}">${x[0]} <b>${eur(x[1])}</b></span>`).join("");
+  $("over").hidden=diff>=0;$("over").textContent="Dépassement : "+eur(-diff)+" de plus que les revenus";
+
+  // pointage
+  const cReal=r2(sumOf(done,isIn)-sumOf(done,isOut));
+  $("progTxt").textContent=done.length+" / "+lines.length;
+  $("tOut").textContent=eur(sumOf(rest,isOut));
+  $("cDiff").textContent=(cReal>0?"+":"")+eur(cReal);
   renderBanner();
 
-  // répartition charges
-  const by={};all.filter(x=>x.type==="out").forEach(x=>{const k=getCat(x.cat).id;by[k]=r2((by[k]||0)+x.amount)});
-  const keys=Object.keys(by).sort((a,b)=>by[b]-by[a]);
-  $("stack").innerHTML=keys.map(k=>`<i style="width:${outT?by[k]/outT*100:0}%;background:${esc(getCat(k).color)}" title="${esc(getCat(k).name)}"></i>`).join("");
-  $("legend").innerHTML=keys.length?keys.map(k=>`<span style="--c:${esc(getCat(k).color)}">${esc(getCat(k).icon)} ${eur(by[k])}</span>`).join(""):"<span style='--c:transparent'>Aucune charge ce mois-ci</span>";
+  // 3. carte dépenses courantes
+  const a=$("adjAmt");a.textContent=adjT?sgn(adjT):eur(0);a.className=adjT>0?"pos":adjT<0?"neg":"";
+  const dl=daysLeft(cur);
+  $("adjDay").innerHTML=!adjT?"Aucun montant prévu pour ce mois."
+    :!dl?"Mois terminé."
+    :`≈ <b>${eur(Math.abs(adjT)/dl)}</b> par jour sur ${dl===daysIn(cur)?"les "+dl+" jours du mois":dl>1?"les "+dl+" jours restants":"le dernier jour"}`;
+  const prevA=adjOf(shift(cur,-1)),pb=$("adjPrev");
+  pb.hidden=!!adjT||!prevA;pb.textContent="Reprendre le montant du mois précédent ("+sgn(prevA)+")";
 
-  let shown=all;
-  if(filter==="in"||filter==="out")shown=all.filter(x=>x.type===filter);
-  if(filter==="todo")shown=all.filter(x=>!checked(cur,x.id));
-  $("list").innerHTML=shown.length?shown.map(x=>{
-    const c=checked(cur,x.id),adj=x.type==="adj",cat=getCat(x.cat);
-    const plus=adj?x.amount>=0:x.type==="in";
-    return `<div class="item ${c?"done":""}" data-id="${esc(x.id)}" data-kind="${esc(x.kind)}">
-      <input type="checkbox" class="chk" ${c?"checked":""} aria-label="Pointer">
-      <div class="ico">${adj?"⚖️":esc(cat.icon)}</div>
-      <div class="info"><div class="nm">${esc(x.name)}</div>
-        <div class="sub">Le ${x.day}${adj?'<span class="tag">ajustement</span>':x.kind==="one"?'<span class="tag">ponctuel</span>':'<span class="tag">fixe</span>'}${x.ovr?`<span class="tag">modifié · habituel ${eur(x.base)}</span>`:""}</div></div>
-      <div class="amt ${plus?"pos":"neg"}">${plus?"+":"−"}${eur(Math.abs(x.amount))}</div>
-    </div>`}).join(""):`<div class="empty">Rien à afficher.<br>Appuyez sur <b>+</b> pour ajouter une ligne.</div>`;
+  // 4. listes
+  const row=x=>{
+    const c=checked(cur,x.id),cat=getCat(x.cat),plus=x.type==="in";
+    return `<div class="ln ${c?"done":""}" data-id="${esc(x.id)}" data-kind="${esc(x.kind)}">
+      <input type="checkbox" class="chk" ${c?"checked":""} aria-label="Pointer ${esc(x.name)}">
+      <div class="info"><span class="nm">${esc(cat.icon)} ${esc(x.name)}</span>
+        <span class="sub">le ${x.day}${x.ovr?` · modifié (habituel ${eur(x.base)})`:""}</span></div>
+      <b class="amt ${plus?"pos":""}">${plus?"+":""}${eur(x.amount)}</b>
+    </div>`};
+  const grp=(title,arr)=>{
+    if(!arr.length)return "";
+    const n=arr.filter(x=>checked(cur,x.id)).length,inG=arr[0].type==="in";
+    return `<div class="grp"><div class="gh"><h3>${title}</h3><span>${n}/${arr.length} ${inG?"reçu"+(n>1?"s":""):"payée"+(n>1?"s":"")} · ${eur(sumOf(arr,()=>true))}</span></div><div class="rows">${arr.map(row).join("")}</div></div>`};
+  const html=grp("Charges fixes",lines.filter(x=>isOut(x)&&x.kind==="rec"))+grp("Ponctuelles",lines.filter(x=>isOut(x)&&x.kind==="one"))+grp("Revenus",lines.filter(isIn));
+  $("lists").innerHTML=html||`<div class="empty">Aucune ligne ce mois-ci.<br>Touchez <b>Ajouter une ligne</b> en bas de l'écran.</div>`;
 }
 // échappe tout texte inséré dans du HTML (contenu ou attribut)
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -468,26 +545,55 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 // interactions
 $("prev").onclick=()=>{cur=shift(cur,-1);render()};
 $("next").onclick=()=>{cur=shift(cur,1);render()};
-$("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;filter=b.dataset.f;[...$("tabs").children].forEach(x=>x.classList.toggle("on",x===b));render()};
-$("list").onclick=e=>{
-  const row=e.target.closest(".item");if(!row)return;
+$("lists").onclick=e=>{
+  const row=e.target.closest(".ln");if(!row)return;
   const id=row.dataset.id;
   if(e.target.classList.contains("chk")){
     (S.chk[cur]=S.chk[cur]||{})[id]=e.target.checked;
     if(!e.target.checked)delete S.chk[cur][id];
     save();render();return;
   }
-  if(e.target.closest(".info,.ico,.amt"))openForm(id,row.dataset.kind);
+  openForm(id,row.dataset.kind);
 };
+
+// ---------- dépenses courantes (un seul ajustement par mois) ----------
+const adlg=$("dlgAdj"),af=$("adjForm");
+function openAdj(){
+  const v=adjOf(cur);
+  af.reset();af.sign.value=v>0?"1":"-1";af.amount.value=v?Math.abs(v):"";
+  $("adjFormHint").textContent="Pour "+monthName(cur)+" : courses, essence et autres dépenses que le logiciel ne prévoit pas.";
+  adlg.showModal();
+}
+// Fixe le total des ajustements du mois. Les anciennes données pouvaient en avoir plusieurs :
+// ils sont regroupés sur une seule ligne (la première), les autres sont supprimés.
+function setAdj(ym,total){
+  const recA=sumOf(items(ym).filter(x=>x.kind==="rec"),x=>x.type==="adj"); // cas importé, normalement 0
+  const mine=S.one.filter(o=>o.type==="adj"&&o.date&&o.date.slice(0,7)===ym);
+  const keep=mine[0],val=r2(total-recA);
+  const drop=new Set(mine.slice(val?1:0).map(o=>o.id));
+  S.one=S.one.filter(o=>!drop.has(o.id));
+  for(const m in S.chk)for(const id of drop)delete S.chk[m][id];
+  if(keep&&val){keep.amount=val;delete keep.ex}
+  else if(!keep&&val)S.one.push({id:uid(),type:"adj",name:"Dépenses courantes",amount:val,cat:"autre",date:ym+"-01"});
+  if(keep&&S.chk[ym])delete S.chk[ym][keep.id]; // jamais pointé
+}
+af.onsubmit=e=>{
+  e.preventDefault();
+  const v=Math.abs(r2(parseFloat(af.amount.value)||0))*(af.sign.value==="1"?1:-1);
+  setAdj(cur,v);const ok=save();adlg.close();render();if(ok)toast("Enregistré ✓");
+};
+$("adjCancel").onclick=()=>adlg.close();
+$("adjEdit").onclick=openAdj;
+$("adjAmt").onclick=openAdj;
+$("adjAmt").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openAdj()}};
+$("adjPrev").onclick=()=>{setAdj(cur,adjOf(shift(cur,-1)));const ok=save();render();if(ok)toast("Montant repris ✓")};
 
 const dlg=$("dlg"),f=$("form");
 let editing=null;
 function syncKind(){
-  const adj=f.type.value==="adj",one=adj||f.kind.value==="one";
+  const one=f.kind.value==="one";
   $("recFields").hidden=one;$("oneFields").hidden=!one;
   f.date.required=one;
-  $("segKind").hidden=adj;$("catField").hidden=adj;$("adjHint").hidden=!adj;
-  $("segSign").hidden=!adj;
 }
 f.addEventListener("change",syncKind);
 function openForm(id,kind){
@@ -498,7 +604,7 @@ function openForm(id,kind){
   f.date.value=cur+"-"+String(Math.min(now.getDate(),daysIn(cur))).padStart(2,"0");
   if(id){
     const x=(kind==="rec"?S.rec:S.one).find(v=>v.id===id);
-    f.type.value=x.type;f.kind.value=kind;f.name.value=x.name;f.amount.value=Math.abs(x.amount);f.sign.value=x.type==="adj"&&x.amount<0?"-1":"1";f.cat.value=getCat(x.cat).id;
+    f.type.value=x.type;f.kind.value=kind;f.name.value=x.name;f.amount.value=Math.abs(x.amount);f.cat.value=getCat(x.cat).id;
     if(kind==="rec"){f.day.value=x.day;f.from.value=x.from||"";f.to.value=x.to||"";
       const ov=S.ovr&&S.ovr[cur]&&S.ovr[cur][id];if(ov!==undefined)f.ovr.value=ov;
       $("ovrLabel").textContent="Montant pour "+monthName(cur)+" seulement (€)";$("ovrField").hidden=false}else f.date.value=x.date;
@@ -510,10 +616,10 @@ $("fab").onclick=()=>openForm();
 $("btnCancel").onclick=()=>dlg.close();
 f.onsubmit=e=>{
   e.preventDefault();
-  const adj=f.type.value==="adj",val=r2(parseFloat(f.amount.value)||0);
+  const val=r2(parseFloat(f.amount.value)||0);
   if(!f.name.value.trim()){f.name.value="";f.reportValidity();return}
-  const base={id:editing?editing.id:uid(),type:f.type.value,name:f.name.value.trim(),amount:adj?(f.sign.value==="-1"?-1:1)*Math.abs(val):Math.abs(val),cat:adj?"autre":f.cat.value};
-  const kind=editing?editing.kind:(adj?"one":f.kind.value);
+  const base={id:editing?editing.id:uid(),type:f.type.value,name:f.name.value.trim(),amount:Math.abs(val),cat:f.cat.value};
+  const kind=editing?editing.kind:f.kind.value;
   if(kind==="rec"){
     const r={...base,day:Math.min(31,Math.max(1,+f.day.value||1)),from:f.from.value,to:f.to.value};
     if(r.from&&r.to&&r.from>r.to){toast("« Jusqu'à » doit être après « À partir de »",3000);return}
@@ -603,8 +709,7 @@ cf.icon.addEventListener("input",()=>{$("emBtn").textContent=cf.icon.value||"�
 let chKind="out";
 const cdg=$("dlgChart");
 const open2=()=>{drawChart();cdg.showModal()};
-$("repPanel").onclick=open2;
-$("repPanel").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open2()}};
+$("btnChart").onclick=open2;
 $("chClose").onclick=()=>cdg.close();
 $("chKind").onclick=e=>{const b=e.target.closest("button");if(b){chKind=b.dataset.k;drawChart()}};
 const P=(a,r)=>[(110+r*Math.sin(a)).toFixed(2),(110-r*Math.cos(a)).toFixed(2)];
