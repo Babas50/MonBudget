@@ -96,6 +96,11 @@ form h2{margin:0;font-size:20px}
 .f span{font-size:12px;font-weight:600;color:var(--muted)}
 .f input,.f select{background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;width:100%}
 .f input:focus,.f select:focus{outline:2px solid var(--brand);border-color:transparent}
+.sf{display:flex;align-items:stretch}
+.sf .sgn{flex:none;width:52px;border:1.5px solid var(--line);border-right:0;border-radius:12px 0 0 12px;background:var(--bg);color:var(--in);font-size:26px;font-weight:800;line-height:1;cursor:pointer;touch-action:manipulation}
+.sf .sgn[aria-pressed=true]{background:var(--out);border-color:var(--out);color:#fff}
+.sf input{flex:1;min-width:0;border-radius:0 12px 12px 0;font-variant-numeric:tabular-nums}
+.sf input.neg{color:var(--out);font-weight:700}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .actions{display:flex;gap:8px;margin-top:4px}
 .btn{flex:1;border:0;border-radius:14px;padding:13px;font-weight:700;cursor:pointer;background:var(--line)}
@@ -167,6 +172,7 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 .warn button.p{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
 /* ---- interface B2 ---- */
 .hero .big{margin:0 0 4px;font-size:44px;line-height:1.1}
+.hero .big.long{font-size:34px}
 .fx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
 .fx div{background:var(--bg);border-radius:12px;padding:8px 10px;min-width:0}
 .fx span{display:block;font-size:12px;line-height:1.25;color:var(--muted);font-weight:600}
@@ -213,6 +219,10 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 .tgl small{display:inline-block;margin-left:2px;padding:1px 7px;border-radius:99px;background:var(--line);color:var(--muted);font-size:11px;font-weight:700;white-space:nowrap;text-transform:none;letter-spacing:0}
 .dot.hatch{background:repeating-linear-gradient(135deg,var(--muted) 0 2px,var(--line) 2px 4px)}
 .fx.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* montant qui déborderait de sa case (gros solde négatif sur petit écran) : une ligne par case */
+.fx.rows1{grid-template-columns:minmax(0,1fr);gap:4px}
+.fx.rows1 div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:7px 10px}
+.fx.rows1 b{margin-top:0}
 .bk{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--bg);font-size:13px;color:var(--muted)}
 .bk p{margin:0;flex:1 1 170px}
 .bk b{color:var(--ink)}
@@ -343,8 +353,11 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
     <h2>Solde bancaire</h2>
     <div class="pcheck" id="bankCheck" role="status"></div>
     <div class="hint">Le solde que votre banque affiche aujourd'hui, dépenses du quotidien déjà déduites. Négatif si vous êtes à découvert.</div>
-    <label class="f"><span>Solde actuel du compte (€)</span><input name="amount" type="number" step="0.01" required placeholder="ex : 1250,40"></label>
-    <label class="f"><span id="bankStartLbl">Solde au 1er du mois (€), facultatif</span><input name="start" type="number" step="0.01" placeholder="Vide = inconnu"></label>
+    <div class="f"><label for="bankAmt"><span>Solde actuel du compte (€)</span></label>
+      <div class="sf"><button type="button" class="sgn" data-for="bankAmt" aria-pressed="false">+</button><input id="bankAmt" name="amount" type="text" inputmode="decimal" autocomplete="off" required placeholder="ex : 1250,40"></div></div>
+    <div class="f"><label for="bankStart"><span id="bankStartLbl">Solde au 1er du mois (€), facultatif</span></label>
+      <div class="sf"><button type="button" class="sgn" data-for="bankStart" aria-pressed="false">+</button><input id="bankStart" name="start" type="text" inputmode="decimal" autocomplete="off" placeholder="Vide = inconnu"></div></div>
+    <div class="hint">À découvert ? Touchez <b>+</b> pour passer en <b class="neg">−</b>.</div>
     <div class="hint" id="bankStartHint"></div>
     <div class="actions">
       <button type="button" class="btn" id="bankCancel">Annuler</button>
@@ -496,7 +509,9 @@ const save=()=>{
 
 const $=id=>document.getElementById(id);
 const r2=n=>Math.round(n*100)/100; // arrondi au centime : évite « -0,00 € » dû aux flottants
-const eur=n=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(n);
+const EUR=new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"});
+const eur=n=>EUR.format(n).replace(/^-/,"−"); // vrai signe moins (U+2212), plus lisible que le tiret
+const eurF=n=>n<0?"("+eur(n)+")":eur(n); // dans une formule : « − (−800 €) » plutôt que « − −800 € »
 let now=new Date();
 let cur=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
 
@@ -571,7 +586,7 @@ function render(){
   const isCur=cur===thisYM,dl=daysLeft(cur);
 
   // 1. reste à vivre + montant par jour + formule
-  const d=$("diff");d.textContent=(diff>0?"+":"")+eur(diff);d.className="big "+(diff>=0?"pos":"neg");
+  const d=$("diff");d.textContent=(diff>0?"+":"")+eur(diff);d.className="big "+(diff>=0?"pos":"neg")+(d.textContent.length>11?" long":"");
   const pd=$("perDay");pd.hidden=!dl;
   pd.innerHTML=diff<=0?"Plus rien à dépenser d'ici la fin du mois."
     :`soit <b>${eur(diff/dl)}</b> par jour ${dl===daysIn(cur)?"pendant les "+dl+" jours du mois":dl>1?"pendant les "+dl+" jours restants":"aujourd'hui (dernier jour)"}`;
@@ -579,12 +594,13 @@ function render(){
   const fx=$("fx");
   if(b){
     fx.className="fx";fx.innerHTML=box("Solde du compte",b.amount)+box("Revenus à recevoir",uIn,"+")+box("Charges à payer",uOut,"−");
-    $("fxLine").textContent=eur(b.amount)+" + "+eur(uIn)+" − "+eur(uOut)+" = "+eur(diff);
+    $("fxLine").textContent=eurF(b.amount)+" + "+eur(uIn)+" − "+eur(uOut)+" = "+eur(diff);
   }else{
     fx.className=adjT?"fx":"fx two";
     fx.innerHTML=box("Revenus",inT)+box("Charges",outT,"−")+(adjT?box("Ancien ajustement",Math.abs(adjT),adjT>0?"+":"−"):"");
     $("fxLine").textContent=eur(inT)+" − "+eur(outT)+(adjT?(adjT>0?" + ":" − ")+eur(Math.abs(adjT)):"")+" = "+eur(diff);
   }
+  if([...fx.querySelectorAll("b")].some(x=>x.scrollWidth>x.parentNode.clientWidth-4))fx.classList.add("rows1");
   // solde bancaire : date de mise à jour (un solde ancien donne un faux reste)
   const bk=$("bank");
   if(b){
@@ -669,18 +685,46 @@ $("lists").onclick=e=>{
   openForm(id,row.dataset.kind);
 };
 
+// ---------- champ signé (solde bancaire) ----------
+// Champ texte + bouton +/− : le pavé numérique de beaucoup de téléphones n'a pas de touche moins.
+// Un « - » tapé ou collé (claviers qui l'ont) bascule le signe au lieu d'être refusé.
+const sgnBtn=i=>document.querySelector('.sgn[data-for="'+i.id+'"]');
+function setNeg(i,neg){const b=sgnBtn(i);b.setAttribute("aria-pressed",neg?"true":"false");b.textContent=neg?"−":"+";
+  b.setAttribute("aria-label",neg?"Montant négatif. Toucher pour le rendre positif":"Montant positif. Toucher pour le rendre négatif");
+  i.classList.toggle("neg",neg)}
+const isNeg=i=>sgnBtn(i).getAttribute("aria-pressed")==="true";
+function setSigned(i,n){setNeg(i,n!==null&&n<0);i.value=n===null||n===undefined?"":String(Math.abs(n)).replace(".",",")}
+// renvoie {empty} ou {val} (nombre signé) ou {bad}
+function readSigned(i){
+  const s=i.value.replace(/[\s\u00a0\u202f€]/g,"").replace(",",".");
+  if(!s)return {empty:true};
+  if(!/^(\d+\.?\d*|\.\d+)$/.test(s))return {bad:true};
+  const n=r2(parseFloat(s));return {val:n&&isNeg(i)?-n:n};
+}
+document.querySelectorAll(".sf").forEach(w=>{
+  const i=w.querySelector("input"),b=w.querySelector(".sgn");
+  b.onclick=()=>{setNeg(i,!isNeg(i));i.focus()};
+  i.addEventListener("input",()=>{
+    i.setCustomValidity("");
+    const m=i.value.match(/^\s*([-−+])/);
+    if(m){setNeg(i,m[1]!=="+");i.value=i.value.replace(/^\s*[-−+]\s*/,"")}
+  });
+});
+const checkSigned=(i,r)=>{if(r.bad){i.setCustomValidity("Montant invalide (ex : 1250,40). Le signe se règle avec le bouton + / −.");i.reportValidity();return false}return true};
+
 // ---------- solde bancaire réel (mois en cours uniquement) ----------
 let pendingBank=null;
 const bdlg=$("dlgBank"),bf=$("bankForm");
 function openBank(focusStart){
   if(cur!==thisYM){cur=thisYM;render()}
   const b=bankOf(thisYM);bf.reset();
-  bf.amount.value=pendingBank?pendingBank.amount:b?b.amount:"";
+  bf.amount.setCustomValidity("");bf.start.setCustomValidity("");
+  setSigned(bf.amount,pendingBank?pendingBank.amount:b?b.amount:null);setSigned(bf.start,null);
   $("bankStartLbl").textContent="Solde au 1er "+monthName(thisYM)+" (€), facultatif";
   let hint="Sert seulement à calculer le quotidien dépensé (courses, essence…). Vide si vous ne le connaissez pas.";
-  if(b&&b.start!==null)bf.start.value=b.start;
+  if(b&&b.start!==null)setSigned(bf.start,b.start);
   else{const pv=bankOf(shift(thisYM,-1));
-    if(pv){const est=calc(shift(thisYM,-1)).diff;bf.start.value=est;hint="Proposé : reste à vivre de fin "+monthName(shift(thisYM,-1))+" (estimation). Corrigez-le avec le solde réel du 1er si vous l'avez."}}
+    if(pv){const est=calc(shift(thisYM,-1)).diff;setSigned(bf.start,est);hint="Proposé : reste à vivre de fin "+monthName(shift(thisYM,-1))+" (estimation). Corrigez-le avec le solde réel du 1er si vous l'avez."}}
   $("bankStartHint").textContent=hint;
   // état du pointage visible dès l'ouverture ; la vérification reste faite à l'enregistrement
   const late=lateLines(),pl=late.length>1?"s":"";
@@ -692,8 +736,10 @@ function openBank(focusStart){
 $("bankCancel").onclick=()=>bdlg.close();
 bf.onsubmit=e=>{
   e.preventDefault();
-  const amount=num(bf.amount.value);if(amount===null){bf.amount.reportValidity();return}
-  const start=bf.start.value===""?null:num(bf.start.value),b=bankOf(thisYM);
+  const ra=readSigned(bf.amount),rs=readSigned(bf.start);
+  if(ra.empty){bf.amount.reportValidity();return}
+  if(!checkSigned(bf.amount,ra)||!checkSigned(bf.start,rs))return;
+  const amount=ra.val,start=rs.empty?null:rs.val,b=bankOf(thisYM);
   bdlg.close();
   // seul le solde au 1er change : la date du solde reste celle de sa saisie, pas de vérification
   if(b&&amount===b.amount&&start!==b.start){b.start=start;const ok=save();render();if(ok)toast("Enregistré ✓");return}
@@ -872,7 +918,7 @@ function chartHead(dq){
   if(dq>0){
     const el=isCur?now.getDate():daysIn(cur);
     q=qToggle(dq)+(b
-      ?`<p>Solde au 1er ${eur(b.start)} ${K.pIn-K.pOut<0?"−":"+"} pointé ${eur(Math.abs(r2(K.pIn-K.pOut)))} − solde du compte ${eur(b.amount)}${el?`, soit ≈ <b>${eur(dq/el)}</b> par jour ${isCur?"depuis le 1er":"sur le mois"}`:""}.</p>`
+      ?`<p>Solde au 1er ${eurF(b.start)} ${K.pIn-K.pOut<0?"−":"+"} pointé ${eur(Math.abs(r2(K.pIn-K.pOut)))} − solde du compte ${eurF(b.amount)}${el?`, soit ≈ <b>${eur(dq/el)}</b> par jour ${isCur?"depuis le 1er":"sur le mois"}`:""}.</p>`
       :`<p>Ancien ajustement saisi à la main, déjà compté dans le reste à vivre (aucun solde bancaire ce mois).</p>`);
   }else if(b&&dq===null){
     q=isCur?`<p>Quotidien non affiché. Renseigne le solde au 1er dans « Mettre à jour ».</p>`
