@@ -18,6 +18,7 @@
   --bg:#f3f4fb;--card:#fff;--ink:#1e1b3a;--muted:#6b7090;--line:#e8e9f5;
   --brand:#4f46e5;--brand2:#7c3aed;--in:#10b981;--in-bg:#d1fae5;--out:#ef4444;--out-bg:#fee2e2;
   --shadow:0 6px 24px rgba(79,70,229,.10);--warn:#b45309;
+  --accent:var(--brand);--on-brand:#fff;
 }
 :root[data-theme="dark"]{
   --bg:#12111f;--card:#1c1b30;--ink:#ecebff;--muted:#9a9cc0;--line:#2b2a45;
@@ -66,7 +67,7 @@ form h2{margin:0;font-size:20px}
 .seg label{flex:1;text-align:center;padding:9px;border-radius:10px;font-weight:600;color:var(--muted);cursor:pointer}
 .seg input{display:none}
 .seg input:checked+span{display:block}
-.seg label:has(input:checked){background:var(--card);color:var(--brand);box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.seg label:has(input:checked){background:var(--card);color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.1)}
 .seg label:has(input[value=in]:checked){color:var(--in)}
 .seg label:has(input[value=out]:checked){color:var(--out)}
 .f{display:grid;gap:4px}
@@ -81,7 +82,7 @@ form h2{margin:0;font-size:20px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .actions{display:flex;gap:8px;margin-top:4px}
 .btn{flex:1;border:0;border-radius:14px;padding:13px;font-weight:700;cursor:pointer;background:var(--line)}
-.btn.p{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+.btn.p{background:linear-gradient(135deg,var(--brand),var(--brand2));color:var(--on-brand)}
 .btn.d{flex:none;background:var(--out-bg);color:var(--out)}
 .hint{font-size:12px;color:var(--muted)}
 .menu{display:grid;gap:8px;padding:20px}
@@ -99,7 +100,7 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 }
 [hidden]{display:none!important}
 .seg button{flex:1;border:0;background:transparent;padding:9px 4px;border-radius:10px;font-weight:600;color:var(--muted);cursor:pointer;font-size:13px}
-.seg button.on{background:var(--card);color:var(--brand);box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.seg button.on{background:var(--card);color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.1)}
 .x{background:var(--line);color:var(--ink)}
 .f input[type=color]{height:46px;padding:4px}
 .catlist{display:grid;gap:6px;max-height:42vh;overflow-y:auto}
@@ -123,7 +124,7 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 .warn.info{border-color:var(--brand)}
 .warn p{margin:0;flex:1 1 220px}
 .warn button{border:0;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;background:var(--line)}
-.warn button.p{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+.warn button.p{background:linear-gradient(135deg,var(--brand),var(--brand2));color:var(--on-brand)}
 /* ---- interface B2 ---- */
 .hero .big{margin:0 0 4px;font-size:44px;line-height:1.1}
 .hero .big.long{font-size:34px}
@@ -194,7 +195,7 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 .ln.done .info,.ln.done .amt{opacity:.45}
 .ln.done .nm{text-decoration:line-through}
 .addbar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(env(safe-area-inset-bottom) + 10px);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--line)}
-.addbar button{display:block;width:100%;max-width:728px;margin:0 auto;border:0;border-radius:16px;padding:15px;font-weight:700;font-size:16px;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:0 6px 18px rgba(79,70,229,.35);cursor:pointer}
+.addbar button{display:block;width:100%;max-width:728px;margin:0 auto;border:0;border-radius:16px;padding:15px;font-weight:700;font-size:16px;color:var(--on-brand);background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:0 6px 18px color-mix(in srgb,var(--brand) 35%,transparent);cursor:pointer}
 .addbar button:active{transform:scale(.98)}
 @media (max-width:460px){
   .hero .big{font-size:40px}
@@ -203,6 +204,25 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
   .ln{padding:10px 12px;gap:10px}
   .ln .amt{min-width:84px;font-size:15px}
 }
+/* ---- skins (« Violet » = aucun attribut) ; data-mode = clair/sombre réellement affiché ---- */
+:root[data-mode="dark"]{color-scheme:dark}
+:root:not([data-skin])[data-mode="dark"]{--accent:#a5a0ff}
+:root[data-skin="encre"]{--bg:#f4f1ea;--card:#fffdf8;--ink:#1c1b19;--muted:#66625a;--line:#e3ddd0;--brand:#26231f;--brand2:#3d3932;--in:#1f7a4d;--in-bg:#dcefe2;--out:#b3362b;--out-bg:#f7e0dc;--shadow:none}
+:root[data-skin="encre"][data-mode="dark"]{--bg:#161512;--card:#201e1a;--ink:#eeeae0;--muted:#aaa497;--line:#37332b;--brand:#4a453b;--brand2:#5c5649;--accent:#d8cfb8;--in:#5cc48d;--in-bg:#14362a;--out:#f07a6c;--out-bg:#44201c;--warn:#fbbf24}
+[data-skin="encre"] body{font-family:Georgia,"Noto Serif",serif}
+[data-skin="encre"] header{border-radius:0}
+[data-skin="encre"] :is(.balance,.rows){border:1px solid var(--line);border-radius:6px}
+[data-skin="encre"] :is(.btn,.addbar button,.icon-btn,.fx div,.bk,.repbtn,.chsum div){border-radius:4px}
+:root[data-skin="ocean"]{--bg:#eef6f8;--card:#fff;--ink:#0f2a36;--muted:#526b77;--line:#dcebef;--brand:#0b6e8a;--brand2:#155e9c;--in:#0f8a6c;--in-bg:#d3f1e8;--out:#d1443c;--out-bg:#fbe0de;--shadow:0 8px 24px rgba(11,110,138,.13)}
+:root[data-skin="ocean"][data-mode="dark"]{--bg:#08171f;--card:#10242e;--ink:#e6f4f8;--muted:#8fb0bd;--line:#1f3a47;--accent:#5cc8e4;--in:#3fd0a8;--in-bg:#0c3a30;--out:#ff7b72;--out-bg:#44201f;--shadow:0 8px 24px rgba(0,0,0,.35);--warn:#fbbf24}
+[data-skin="ocean"] :is(.balance,.rows){border-radius:28px}
+:root[data-skin="nuit"]{--bg:#000;--card:#0e0f12;--ink:#f2f3f5;--muted:#9da3ad;--line:#24262c;--brand:#8b9cff;--brand2:#b08bff;--on-brand:#000;--in:#3ddc97;--in-bg:#08301f;--out:#ff6b6b;--out-bg:#3a1215;--shadow:none;--warn:#fbbf24}
+[data-skin="nuit"] header{background:#000;border-bottom:1px solid var(--line)}
+[data-skin="nuit"] :is(.balance,.rows){border:1px solid var(--line)}
+.skins{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.skins button{display:flex;align-items:center;gap:8px;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:10px;font-weight:600;text-align:left;cursor:pointer}
+.skins button[aria-pressed="true"]{border-color:var(--accent)}
+.skins i{flex:none;width:20px;height:20px;border-radius:50%;border:1px solid var(--line);background:var(--sw)}
 </style>
 </head>
 <body>
@@ -211,7 +231,7 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
     <h1>💜 Mon Budget</h1>
     <div style="display:flex;gap:8px">
       <button class="icon-btn" id="btnTheme" title="Thème">🌓</button>
-      <button class="icon-btn" id="btnMenu" title="Sauvegarde">⚙️</button>
+      <button class="icon-btn" id="btnMenu" title="Réglages" aria-label="Réglages">⚙️</button>
     </div>
   </div>
   <div class="month">
@@ -318,7 +338,14 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 
 <dialog id="dlgMenu">
   <div class="menu">
-    <h2 style="margin:0">Sauvegarde</h2>
+    <h2 style="margin:0">Réglages</h2>
+    <div class="hint">Apparence</div>
+    <div class="skins" id="skins">
+      <button type="button" data-s="violet"><i style="--sw:#6343eb"></i>Violet</button>
+      <button type="button" data-s="encre"><i style="--sw:#26231f"></i>Encre</button>
+      <button type="button" data-s="ocean"><i style="--sw:#0b6e8a"></i>Océan</button>
+      <button type="button" data-s="nuit"><i style="--sw:#000"></i>Nuit noire</button>
+    </div>
     <div class="hint">Vos données sont stockées sur cet appareil. Exportez un fichier pour les transférer entre votre PC et votre mobile.</div>
     <button class="btn" id="btnCats">🏷️ Gérer les catégories</button>
     <button class="btn p" id="btnExport">⬇️ Exporter (choisir le dossier)</button>
@@ -329,6 +356,7 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
     <div class="hint" id="bkLast"></div>
     <input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden>
     <button class="btn" id="btnClose">Fermer</button>
+    <div class="hint" id="version" style="text-align:center"></div>
   </div>
 </dialog>
 
@@ -557,7 +585,7 @@ function render(){
   }else bk.hidden=true;
 
   // 2. répartition du mois : charges fixes, ponctuelles, reste à vivre
-  const segs=[["Charges fixes",fixT,"var(--brand)"],["Ponctuelles",oneT,"#f59e0b"],["Reste",Math.max(0,diff),"var(--in)"]];
+  const segs=[["Charges fixes",fixT,"var(--accent)"],["Ponctuelles",oneT,"#f59e0b"],["Reste",Math.max(0,diff),"var(--in)"]];
   const tot=segs.reduce((t,x)=>t+x[1],0);
   $("stack").innerHTML=tot?segs.filter(x=>x[1]>0).map(x=>`<i style="width:${x[1]/tot*100}%;background:${x[2]}" title="${x[0]}"></i>`).join(""):"";
   $("legend").innerHTML=segs.map(x=>`<span style="--c:${x[2]}">${x[0]} <b>${eur(x[1])}</b></span>`).join("");
@@ -855,12 +883,27 @@ function drawChart(){
 {const t=document.createElement("input");t.type="month";
  if(t.type!=="month")document.querySelectorAll('input[type=month]').forEach(i=>{i.placeholder="AAAA-MM";i.pattern="\\d{4}-(0[1-9]|1[0-2])";i.inputMode="numeric";i.maxLength=7})}
 // thème
-function applyTheme(t){if(t)document.documentElement.dataset.theme=t}
-try{applyTheme(localStorage.getItem("monbudget.theme"))}catch(e){}
+// version affichée dans les réglages : à augmenter avec le nom du cache de sw.js à chaque publication
+const VERSION=13;
+$("version").textContent="Version "+VERSION;
+const root=document.documentElement,sysDark=matchMedia("(prefers-color-scheme:dark)");
+const SKINS=["violet","encre","ocean","nuit"];
+function applyLook(){
+  const skin=root.dataset.skin||"violet",t=root.dataset.theme;
+  const dark=skin==="nuit"||(t?t==="dark":sysDark.matches);
+  root.dataset.mode=dark?"dark":"light";
+  $("btnTheme").hidden=skin==="nuit"; // toujours sombre
+  document.querySelector('meta[name="theme-color"]').content=skin==="nuit"?"#000000":getComputedStyle(root).getPropertyValue("--brand").trim();
+  [...$("skins").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===skin));
+}
+function setSkin(s){if(SKINS.includes(s)&&s!=="violet")root.dataset.skin=s;else delete root.dataset.skin;applyLook()}
+{const t=lsGet("monbudget.theme");if(t)root.dataset.theme=t}
+setSkin(lsGet("monbudget.skin"));
+sysDark.addEventListener("change",applyLook);
 $("btnTheme").onclick=()=>{
-  const dark=document.documentElement.dataset.theme?document.documentElement.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;
-  const t=dark?"light":"dark";applyTheme(t);try{localStorage.setItem("monbudget.theme",t)}catch(e){}
+  const t=root.dataset.mode==="dark"?"light":"dark";root.dataset.theme=t;lsSet("monbudget.theme",t);applyLook();
 };
+$("skins").onclick=e=>{const b=e.target.closest("button");if(b){setSkin(b.dataset.s);lsSet("monbudget.skin",b.dataset.s)}};
 
 // sauvegarde
 $("btnMenu").onclick=()=>{renderBkLast();$("dlgMenu").showModal()};
