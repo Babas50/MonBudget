@@ -228,7 +228,7 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 <body>
 <header><div class="wrap">
   <div class="top">
-    <h1>💜 Mon Budget</h1>
+    <h1>💰 Mon Budget</h1>
     <div style="display:flex;gap:8px">
       <button class="icon-btn" id="btnTheme" title="Thème">🌓</button>
       <button class="icon-btn" id="btnMenu" title="Réglages" aria-label="Réglages">⚙️</button>
@@ -884,7 +884,7 @@ function drawChart(){
  if(t.type!=="month")document.querySelectorAll('input[type=month]').forEach(i=>{i.placeholder="AAAA-MM";i.pattern="\\d{4}-(0[1-9]|1[0-2])";i.inputMode="numeric";i.maxLength=7})}
 // thème
 // version affichée dans les réglages : à augmenter avec le nom du cache de sw.js à chaque publication
-const VERSION=13;
+const VERSION=14;
 $("version").textContent="Version "+VERSION;
 const root=document.documentElement,sysDark=matchMedia("(prefers-color-scheme:dark)");
 const SKINS=["violet","encre","ocean","nuit"];
