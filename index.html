@@ -1009,7 +1009,7 @@ if(!loadIssue&&!S.rec.length&&!S.one.length&&!lsGet("monbudget.seen")){
     {id:uid(),type:"out",name:"Électricité",amount:80,cat:"energie",day:10,from:"",to:""},
     {id:uid(),type:"out",name:"Internet / mobile",amount:35,cat:"abonnement",day:15,from:"",to:""}
   ];
-  S.one=[{id:uid(),type:"out",name:"Dépense ponctuelle (exemple)",amount:120,cat:"autre",date:cur+"-20"}];
+  S.one=[{id:uid(),type:"out",name:"Dépense ponctuelle (exemple)",amount:60,cat:"autre",date:cur+"-20"}];
   S.rec.forEach(x=>x.ex=1);S.one.forEach(x=>x.ex=1);
   save();lsDel("monbudget.dirty");lsSet("monbudget.seen","1");
 }
