@@ -1004,10 +1004,10 @@ $("warn").onclick=e=>{
 // un bandeau le signale au lieu de les remplacer en silence par l'exemple.
 if(!loadIssue&&!S.rec.length&&!S.one.length&&!lsGet("monbudget.seen")){
   S.rec=[
-    {id:uid(),type:"in",name:"Salaire",amount:2000,cat:"salaire",day:28,from:"",to:""},
-    {id:uid(),type:"out",name:"Loyer",amount:700,cat:"logement",day:5,from:"",to:""},
-    {id:uid(),type:"out",name:"Électricité",amount:80,cat:"energie",day:10,from:"",to:""},
-    {id:uid(),type:"out",name:"Internet / mobile",amount:35,cat:"abonnement",day:15,from:"",to:""}
+    {id:uid(),type:"in",name:"Salaire",amount:1000,cat:"salaire",day:28,from:"",to:""},
+    {id:uid(),type:"out",name:"Loyer",amount:350,cat:"logement",day:5,from:"",to:""},
+    {id:uid(),type:"out",name:"Électricité",amount:40,cat:"energie",day:10,from:"",to:""},
+    {id:uid(),type:"out",name:"Internet / mobile",amount:17.5,cat:"abonnement",day:15,from:"",to:""}
   ];
   S.one=[{id:uid(),type:"out",name:"Dépense ponctuelle (exemple)",amount:60,cat:"autre",date:cur+"-20"}];
   S.rec.forEach(x=>x.ex=1);S.one.forEach(x=>x.ex=1);
