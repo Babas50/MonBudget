@@ -85,7 +85,7 @@ form h2{margin:0;font-size:20px}
 .btn.d{flex:none;background:var(--out-bg);color:var(--out)}
 .hint{font-size:12px;color:var(--muted)}
 .menu{display:grid;gap:8px;padding:20px}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:#1e1b3a;color:#fff;padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:.25s}
+.toast{position:fixed;inset:auto;margin:0;border:0;overflow:visible;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:#1e1b3a;color:#fff;padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:.25s}
 .toast.show{opacity:1}
 html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 @media (max-width:460px){
@@ -247,7 +247,7 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 </main>
 
 <div class="addbar"><button id="fab" type="button">＋ Ajouter une ligne</button></div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" popover="manual" role="status"></div>
 
 <dialog id="dlg">
   <form id="form" method="dialog">
@@ -412,14 +412,17 @@ function normalize(d){
   }
   if(!cats.length)DEFAULT_CATS.forEach(c=>cats.push({...c}));
   if(!cats.some(c=>c.id==="autre"))cats.push({...DEFAULT_CATS[10]});
-  // solde bancaire réel, un par mois : {amount, at (date de saisie, ms)}
+  // solde bancaire réel, un par mois : {amount, at (date de saisie, ms), done}
+  // done : lignes déjà pointées à la saisie, donc déjà comprises dans ce solde.
+  // Ancienne sauvegarde sans done : on fige le pointage actuel.
   // Absent des anciennes sauvegardes : {} et le mois garde le calcul théorique.
   // Un ancien « solde au 1er » (champ start) est ignoré et n'est plus réenregistré.
   const bank={};
   if(isObj(d.bank))for(const k of Object.keys(d.bank)){
     const b=d.bank[k];if(!YM.test(k)||!isObj(b))continue;
     const amount=num(b.amount);if(amount===null)continue;
-    bank[k]={amount,at:typeof b.at==="number"&&isFinite(b.at)&&b.at>0?b.at:0};
+    const done=Array.isArray(b.done)?b.done.filter(id=>typeof id==="string"):Object.keys(chk[k]||{});
+    bank[k]={amount,at:typeof b.at==="number"&&isFinite(b.at)&&b.at>0?b.at:0,done};
   }
   return {data:{rec,one,chk,ovr,cats,bank},dropped};
 }
@@ -451,8 +454,11 @@ const r2=n=>Math.round(n*100)/100; // arrondi au centime : évite « -0,00 € �
 const EUR=new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"});
 const eur=n=>EUR.format(n).replace(/^-/,"−"); // vrai signe moins (U+2212), plus lisible que le tiret
 const eurF=n=>n<0?"("+eur(n)+")":eur(n); // dans une formule : « − (−800 €) » plutôt que « − −800 € »
-let now=new Date();
-let cur=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+const ymOf=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+let now=new Date(),thisYM=ymOf(now),cur=thisYM;
+// L'app peut rester ouverte d'un jour à l'autre : relire la date avant de s'en servir.
+// Si le mois a changé et qu'on affichait le mois courant, on suit.
+function syncDate(){now=new Date();const m=ymOf(now);if(m!==thisYM){if(cur===thisYM)cur=m;thisYM=m}}
 
 const shift=(ym,d)=>{let[y,m]=ym.split("-").map(Number);m+=d;y+=Math.floor((m-1)/12);m=((m-1)%12+12)%12+1;return y+"-"+String(m).padStart(2,"0")};
 const monthName=ym=>{const[y,m]=ym.split("-").map(Number);return new Date(y,m-1,1).toLocaleDateString("fr-FR",{month:"long",year:"numeric"})};
@@ -474,7 +480,6 @@ function items(ym){
 const checked=(ym,id)=>!!(S.chk[ym]&&S.chk[ym][id]);
 
 // Jours restants dans le mois affiché (aujourd'hui compris) ; 0 si le mois est passé
-const thisYM=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
 function daysLeft(ym){
   if(ym<thisYM)return 0;if(ym>thisYM)return daysIn(ym);
   return daysIn(ym)-now.getDate()+1;
@@ -488,8 +493,10 @@ const isLate=(ym,x)=>ym===thisYM&&x.type!=="adj"&&x.day<=now.getDate()&&!checked
 const lateLines=()=>items(thisYM).filter(x=>isLate(thisYM,x));
 
 // Calcul du mois.
-// Avec solde réel : reste = solde réel + revenus non pointés − charges non pointées
-//   (les dépenses courantes sont déjà déduites du solde réel).
+// Avec solde réel : reste = solde réel + revenus − charges non compris dans ce solde
+//   (les dépenses courantes sont déjà déduites du solde réel). Une ligne est comprise
+//   si elle était pointée à la saisie du solde et l'est toujours : pointer ensuite
+//   ne change pas le reste tant que le solde n'est pas mis à jour.
 // Sans solde réel (anciens mois, mois futurs) : reste = revenus − charges ± ancien ajustement saisi.
 function calc(ym){
   const all=items(ym),lines=all.filter(x=>x.type!=="adj");
@@ -497,8 +504,11 @@ function calc(ym){
   const inT=sumOf(lines,isIn),fixT=sumOf(lines,x=>isOut(x)&&x.kind==="rec"),oneT=sumOf(lines,x=>isOut(x)&&x.kind==="one");
   const outT=r2(fixT+oneT),pIn=sumOf(done,isIn),pOut=sumOf(done,isOut),uIn=sumOf(rest,isIn),uOut=sumOf(rest,isOut);
   const b=bankOf(ym),legacy=sumOf(all,x=>x.type==="adj");
-  const adjT=b?0:legacy,diff=b?r2(b.amount+uIn-uOut):r2(inT-outT+adjT);
-  return {lines,done,inT,fixT,oneT,outT,pIn,pOut,uIn,uOut,b,legacy,diff,adjT};
+  const inBank=new Set(b?b.done:[]),counted=x=>checked(ym,x.id)&&inBank.has(x.id);
+  const open=lines.filter(x=>!counted(x)),since=b?done.filter(x=>!inBank.has(x.id)):[];
+  const bIn=sumOf(open,isIn),bOut=sumOf(open,isOut);
+  const adjT=b?0:legacy,diff=b?r2(b.amount+bIn-bOut):r2(inT-outT+adjT);
+  return {lines,done,inT,fixT,oneT,outT,pIn,pOut,uIn,uOut,bIn,bOut,since,b,legacy,diff,adjT};
 }
 const dayFmt=t=>new Date(t).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}).replace(/^1 /,"1er ");
 // « aujourd'hui à 8:40 », « hier », « le 3 décembre (il y a 3 jours) »
@@ -511,9 +521,9 @@ function since(t){
 const STALE_DAYS=3;
 
 function render(){
-  now=new Date();
+  syncDate();
   $("monthLabel").textContent=monthName(cur);
-  const K=calc(cur),{lines,done,inT,fixT,oneT,outT,uIn,uOut,b,diff,adjT}=K;
+  const K=calc(cur),{lines,done,inT,fixT,oneT,outT,uOut,bIn,bOut,b,diff,adjT}=K;
   const isCur=cur===thisYM,dl=daysLeft(cur);
 
   // 1. reste à vivre + montant par jour + formule
@@ -524,8 +534,8 @@ function render(){
   const box=(lbl,v,op)=>`<div><span>${op?`<i class="op">${op}</i>`:""}${lbl}</span><b>${eur(v)}</b></div>`;
   const fx=$("fx");
   if(b){
-    fx.className="fx";fx.innerHTML=box("Solde du compte",b.amount)+box("Revenus à recevoir",uIn,"+")+box("Charges à payer",uOut,"−");
-    $("fxLine").textContent=eurF(b.amount)+" + "+eur(uIn)+" − "+eur(uOut)+" = "+eur(diff);
+    fx.className="fx";fx.innerHTML=box("Solde du compte",b.amount)+box("Revenus à recevoir",bIn,"+")+box("Charges à payer",bOut,"−");
+    $("fxLine").textContent=eurF(b.amount)+" + "+eur(bIn)+" − "+eur(bOut)+" = "+eur(diff);
   }else{
     fx.className=adjT?"fx":"fx two";
     fx.innerHTML=box("Revenus",inT)+box("Charges",outT,"−")+(adjT?box("Ancien ajustement",Math.abs(adjT),adjT>0?"+":"−"):"");
@@ -535,9 +545,9 @@ function render(){
   // solde bancaire : date de mise à jour (un solde ancien donne un faux reste)
   const bk=$("bank");
   if(b){
-    const sn=since(b.at),stale=isCur&&sn.days>=STALE_DAYS;
+    const sn=since(b.at),stale=isCur&&sn.days>=STALE_DAYS,n=K.since.length;
     bk.className="bk"+(stale?" stale":"");
-    bk.innerHTML=`<p>${stale?"⚠️ ":"🏦 "}Solde saisi <b>${esc(sn.txt)}</b>${stale?". Le reste à vivre est sans doute faux : mettez-le à jour.":isCur?". Mettez-le à jour pour garder un reste à vivre juste.":"."}</p>`
+    bk.innerHTML=`<p>${stale?"⚠️ ":"🏦 "}Solde saisi <b>${esc(sn.txt)}</b>${stale?". Le reste à vivre est sans doute faux : mettez-le à jour.":isCur?". Mettez-le à jour pour garder un reste à vivre juste.":"."}${n?` <b>${n} ligne${n>1?"s pointées":" pointée"} depuis</b> : encore comptée${n>1?"s":""} dans le calcul jusqu'à la mise à jour du solde.`:""}</p>`
       +(isCur?`<button class="btn${stale?" p":""}" type="button" data-a="bank">Mettre à jour</button>`:"");
     bk.hidden=false;
   }else if(isCur){
@@ -633,6 +643,7 @@ const checkSigned=(i,r)=>{if(r.bad){i.setCustomValidity("Montant invalide (ex : 
 let pendingBank=null;
 const bdlg=$("dlgBank"),bf=$("bankForm");
 function openBank(){
+  render();
   if(cur!==thisYM){cur=thisYM;render()}
   const b=bankOf(thisYM);bf.reset();
   bf.amount.setCustomValidity("");
@@ -655,6 +666,7 @@ bf.onsubmit=e=>{
 };
 // Avant d'enregistrer un nouveau solde : vérifier les lignes passées non pointées
 function requestBank(v){
+  render();
   const late=lateLines();
   if(!late.length)return commitBank(v);
   pendingBank=v;keepPending=false;
@@ -665,7 +677,8 @@ function requestBank(v){
 }
 let keepPending=false;
 function commitBank(v){
-  S.bank=S.bank||{};S.bank[thisYM]={amount:r2(v.amount),at:Date.now()};
+  syncDate();
+  S.bank=S.bank||{};S.bank[thisYM]={amount:r2(v.amount),at:Date.now(),done:Object.keys(S.chk[thisYM]||{})};
   pendingBank=null;const ok=save();cur=thisYM;render();if(ok)toast("Solde enregistré ✓");
 }
 $("lateOk").onclick=()=>{const v=pendingBank;keepPending=true;$("dlgLate").close();commitBank(v)};
@@ -691,6 +704,7 @@ function syncKind(){
 }
 f.addEventListener("change",syncKind);
 function openForm(id,kind){
+  if(!id)render(); // nouvelle ligne : la date proposée doit être celle du jour
   editing=id?{id,kind}:null;
   f.reset();fillCats();
   $("dlgTitle").textContent=id?"Modifier la ligne":"Nouvelle ligne";
@@ -949,7 +963,9 @@ $("btnUndoImp").onclick=()=>{
   S=n.data;render();
   if(save()){lsDel(KEY+".prev");b.hidden=true;$("dlgMenu").close();toast("Import annulé ✓")}
 };
-let tt;function toast(m,ms){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),ms||1800)}
+// popover réaffiché à chaque message : il passe devant les fenêtres déjà ouvertes
+let tt;function toast(m,ms){const t=$("toast");t.textContent=m;
+  if(t.showPopover){try{t.hidePopover()}catch(e){}t.showPopover();void t.offsetWidth}t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),ms||1800)}
 
 // bandeau d'alerte : un seul message à la fois, par priorité
 const REMIND_DAYS=14,DAY=864e5;
@@ -998,6 +1014,8 @@ if(!loadIssue&&!S.rec.length&&!S.one.length&&!lsGet("monbudget.seen")){
   save();lsDel("monbudget.dirty");lsSet("monbudget.seen","1");
 }
 render();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)render()});
+window.addEventListener("pageshow",render);
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
