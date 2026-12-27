@@ -206,6 +206,7 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 }
 /* ---- skins (« Violet » = aucun attribut) ; data-mode = clair/sombre réellement affiché ---- */
 :root[data-mode="dark"]{color-scheme:dark}
+:root:not([data-skin])[data-mode="dark"]{--accent:#a5a0ff}
 :root[data-skin="encre"]{--bg:#f4f1ea;--card:#fffdf8;--ink:#1c1b19;--muted:#66625a;--line:#e3ddd0;--brand:#26231f;--brand2:#3d3932;--in:#1f7a4d;--in-bg:#dcefe2;--out:#b3362b;--out-bg:#f7e0dc;--shadow:none}
 :root[data-skin="encre"][data-mode="dark"]{--bg:#161512;--card:#201e1a;--ink:#eeeae0;--muted:#aaa497;--line:#37332b;--brand:#4a453b;--brand2:#5c5649;--accent:#d8cfb8;--in:#5cc48d;--in-bg:#14362a;--out:#f07a6c;--out-bg:#44201c;--warn:#fbbf24}
 [data-skin="encre"] body{font-family:Georgia,"Noto Serif",serif}
